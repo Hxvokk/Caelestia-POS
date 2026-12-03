@@ -62,6 +62,32 @@ public sealed class LaptopUnitsController(ILaptopUnitService unitService) : Cont
         return CreatedAtAction(nameof(GetById), new { id = unit!.Id }, unit);
     }
 
+    [HttpPost("batch")]
+    [Authorize(Roles = "administrador")]
+    [ProducesResponseType<UnitBatchResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UnitBatchResponse>> CreateBatch(
+        CreateUnitBatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (result, response) = await unitService.CreateBatchAsync(request, cancellationToken);
+        return result switch
+        {
+            UnitBatchResult.ModelNotFound => BadRequest(new ProblemDetails
+            {
+                Title = "El modelo indicado no existe.",
+                Status = StatusCodes.Status400BadRequest
+            }),
+            UnitBatchResult.SerialConflict => Conflict(new ProblemDetails
+            {
+                Title = "No se pudieron asignar números de serie únicos. Inténtalo de nuevo.",
+                Status = StatusCodes.Status409Conflict
+            }),
+            _ => StatusCode(StatusCodes.Status201Created, response)
+        };
+    }
+
     [HttpPut("{id:long}")]
     [Authorize(Roles = "administrador")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -77,4 +77,53 @@ public sealed class LaptopUnitRepository(AppDbContext dbContext) : ILaptopUnitRe
         dbContext.LaptopUnits.Remove(unit);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<LaptopModel>> GetModelsWithBrandAsync(
+        IReadOnlyCollection<long> modelIds,
+        CancellationToken cancellationToken) =>
+        await dbContext.LaptopModels
+            .AsNoTracking()
+            .Include(model => model.Brand)
+            .Where(model => modelIds.Contains(model.Id))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetSerialNumbersWithPrefixesAsync(
+        IReadOnlyCollection<string> prefixes,
+        CancellationToken cancellationToken)
+    {
+        var serials = new List<string>();
+        foreach (var prefix in prefixes)
+        {
+            var start = prefix + "-";
+            serials.AddRange(await dbContext.LaptopUnits
+                .AsNoTracking()
+                .Where(unit => unit.SerialNumber.StartsWith(start))
+                .Select(unit => unit.SerialNumber)
+                .ToListAsync(cancellationToken));
+        }
+
+        return serials;
+    }
+
+    public async Task AddBatchAsync(IReadOnlyList<LaptopUnit> units, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        dbContext.LaptopUnits.AddRange(units);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            // Detach the failed units so a retry does not insert them again.
+            foreach (var unit in units)
+            {
+                dbContext.Entry(unit).State = EntityState.Detached;
+            }
+
+            throw;
+        }
+    }
 }

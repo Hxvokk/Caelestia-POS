@@ -20,6 +20,17 @@ public interface ILaptopUnitService
         CancellationToken cancellationToken);
 
     Task<UnitDeleteResult> DeleteAsync(long id, CancellationToken cancellationToken);
+
+    Task<(UnitBatchResult Result, UnitBatchResponse? Response)> CreateBatchAsync(
+        CreateUnitBatchRequest request,
+        CancellationToken cancellationToken);
+}
+
+public enum UnitBatchResult
+{
+    Success,
+    ModelNotFound,
+    SerialConflict
 }
 
 public enum UnitWriteResult

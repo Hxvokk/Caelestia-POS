@@ -36,6 +36,16 @@ export type SaveLaptopUnitRequest = {
   serialNumber: string;
 };
 
+export type CreateLaptopUnitBatchItem = {
+  modelId: number;
+  quantity: number;
+};
+
+export type LaptopUnitBatchResponse = {
+  created: LaptopUnit[];
+  total: number;
+};
+
 export type ModelImageUploadRequest = {
   uri: string;
   mimeType: "image/jpeg" | "image/png" | "image/webp";
@@ -45,6 +55,39 @@ export type ModelImageUploadResponse = {
   imageUrl: string;
   imageRightsStatus: LaptopModel["imageRightsStatus"];
 };
+
+export type BrandLogoUploadRequest = {
+  uri: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+};
+
+export type BrandLogoUploadResponse = {
+  logoUrl: string;
+};
+
+export async function uploadBrandLogo(
+  brandId: number,
+  image: BrandLogoUploadRequest,
+): Promise<BrandLogoUploadResponse> {
+  const formData = new FormData();
+  const extension = image.mimeType === "image/jpeg"
+    ? "jpg"
+    : image.mimeType === "image/png"
+      ? "png"
+      : "webp";
+  formData.append("file", {
+    uri: image.uri,
+    name: `brand-logo.${extension}`,
+    type: image.mimeType,
+  } as unknown as Blob);
+
+  const response = await apiClient.post<BrandLogoUploadResponse>(
+    `/api/brands/${brandId}/logo`,
+    formData,
+    { headers: { "Content-Type": undefined } },
+  );
+  return response.data;
+}
 
 export async function createBrand(request: SaveBrandRequest): Promise<Brand> {
   const response = await apiClient.post<Brand>("/api/brands", request);
@@ -105,6 +148,14 @@ export async function createLaptopUnit(
   request: SaveLaptopUnitRequest,
 ): Promise<LaptopUnit> {
   const response = await apiClient.post<LaptopUnit>("/api/units", request);
+  return response.data;
+}
+
+/** Creates every unit in one request; the server generates unique serial numbers (all or nothing). */
+export async function createLaptopUnitBatch(
+  items: CreateLaptopUnitBatchItem[],
+): Promise<LaptopUnitBatchResponse> {
+  const response = await apiClient.post<LaptopUnitBatchResponse>("/api/units/batch", { items });
   return response.data;
 }
 
