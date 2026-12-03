@@ -52,6 +52,15 @@ public sealed class LaptopModelsController(
             });
         }
 
+        if (result == ModelWriteResult.UnifiedMemoryNotAllowed)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "La memoria unificada solo aplica a marcas Apple.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
         if (result == ModelWriteResult.DuplicateSku)
         {
             return Conflict(new ProblemDetails
@@ -82,6 +91,11 @@ public sealed class LaptopModelsController(
             ModelWriteResult.BrandNotFound => BadRequest(new ProblemDetails
             {
                 Title = "La marca indicada no existe.",
+                Status = StatusCodes.Status400BadRequest
+            }),
+            ModelWriteResult.UnifiedMemoryNotAllowed => BadRequest(new ProblemDetails
+            {
+                Title = "La memoria unificada solo aplica a marcas Apple.",
                 Status = StatusCodes.Status400BadRequest
             }),
             ModelWriteResult.DuplicateSku => Conflict(new ProblemDetails

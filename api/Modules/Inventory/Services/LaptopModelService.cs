@@ -32,6 +32,11 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             return (ModelWriteResult.BrandNotFound, null);
         }
 
+        if (request.UnifiedMemoryGb is not null && !IsAppleBrand(brand))
+        {
+            return (ModelWriteResult.UnifiedMemoryNotAllowed, null);
+        }
+
         var sku = NormalizeOptional(request.Sku);
         if (sku is not null && await repository.SkuExistsAsync(brand.Id, sku, null, cancellationToken))
         {
@@ -92,6 +97,11 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
         if (brand is null)
         {
             return ModelWriteResult.BrandNotFound;
+        }
+
+        if (request.UnifiedMemoryGb is not null && !IsAppleBrand(brand))
+        {
+            return ModelWriteResult.UnifiedMemoryNotAllowed;
         }
 
         var sku = NormalizeOptional(request.Sku);
@@ -189,6 +199,10 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             model.ImageTermsUrl,
             model.ImageRightsStatus,
             model.CreatedAt);
+
+    // Unified memory only exists on Apple silicon, so it is not accepted for other brands.
+    private static bool IsAppleBrand(Brand brand) =>
+        brand.Name.Contains("apple", StringComparison.OrdinalIgnoreCase);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
