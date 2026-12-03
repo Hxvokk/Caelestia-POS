@@ -26,6 +26,17 @@ public sealed class AdvisorController(IRecommendationService recommendationServi
             });
         }
 
-        return Ok(await recommendationService.RecommendAsync(request, cancellationToken));
+        try
+        {
+            return Ok(await recommendationService.RecommendAsync(request, cancellationToken));
+        }
+        catch (BudgetExceedsMaximumException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = exception.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
     }
 }

@@ -7,4 +7,6 @@ public interface IAdvisorRepository
     Task<IReadOnlyList<LaptopModel>> GetAvailableModelsWithinBudgetAsync(
         decimal budget,
         CancellationToken cancellationToken);
+
+    Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken);
 }

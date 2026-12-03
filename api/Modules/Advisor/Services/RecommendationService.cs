@@ -9,6 +9,8 @@ public sealed class RecommendationService(
     IAdvisorRepository repository,
     IRecommendationAiClient aiClient) : IRecommendationService
 {
+    public const decimal FallbackMaximumBudget = 100_000m;
+
     private static readonly Regex EmailPattern = new(
         @"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -20,6 +22,13 @@ public sealed class RecommendationService(
         LaptopRecommendationRequest request,
         CancellationToken cancellationToken)
     {
+        var maximumBudget = await repository.GetMaximumAvailablePriceAsync(cancellationToken)
+            ?? FallbackMaximumBudget;
+        if (request.Budget > maximumBudget)
+        {
+            throw new BudgetExceedsMaximumException(maximumBudget);
+        }
+
         var candidates = await repository.GetAvailableModelsWithinBudgetAsync(
             request.Budget,
             cancellationToken);

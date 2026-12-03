@@ -18,4 +18,10 @@ public sealed class AdvisorRepository(AppDbContext dbContext) : IAdvisorReposito
             .OrderBy(model => model.Price)
             .ThenBy(model => model.Id)
             .ToListAsync(cancellationToken);
+
+    public async Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
+        await dbContext.LaptopModels
+            .AsNoTracking()
+            .Where(model => model.Units.Any(unit => unit.Status == "disponible"))
+            .MaxAsync(model => (decimal?)model.Price, cancellationToken);
 }
