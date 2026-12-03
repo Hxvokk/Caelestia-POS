@@ -7,26 +7,48 @@ namespace Api.Modules.Inventory.Services;
 public sealed class SupabaseModelImageStorage(
     HttpClient httpClient,
     IConfiguration configuration,
-    ILogger<SupabaseModelImageStorage> logger) : IModelImageStorage
+    ILogger<SupabaseModelImageStorage> logger) : IModelImageStorage, IBrandLogoStorage
 {
     private const string Bucket = "catalog-images";
     private readonly string? _supabaseUrl = configuration["Supabase:Url"]?.TrimEnd('/');
     private readonly string? _serviceRoleKey = configuration["Supabase:ServiceRoleKey"]?.Trim();
 
-    public async Task<StoredModelImage?> UploadAsync(
+    public Task<StoredModelImage?> UploadAsync(
         long modelId,
         byte[] content,
         string contentType,
         string extension,
+        CancellationToken cancellationToken) =>
+        UploadObjectAsync(
+            $"models/{modelId}/{Guid.NewGuid():N}{extension}",
+            content,
+            contentType,
+            cancellationToken);
+
+    public Task<StoredModelImage?> UploadBrandLogoAsync(
+        long brandId,
+        byte[] content,
+        string contentType,
+        string extension,
+        CancellationToken cancellationToken) =>
+        UploadObjectAsync(
+            $"brands/{brandId}/{Guid.NewGuid():N}{extension}",
+            content,
+            contentType,
+            cancellationToken);
+
+    private async Task<StoredModelImage?> UploadObjectAsync(
+        string objectPath,
+        byte[] content,
+        string contentType,
         CancellationToken cancellationToken)
     {
         if (!TryGetConfiguration(out var supabaseUrl, out var serviceRoleKey))
         {
-            logger.LogWarning("Supabase Storage is not configured for model images.");
+            logger.LogWarning("Supabase Storage is not configured for catalog images.");
             return null;
         }
 
-        var objectPath = $"models/{modelId}/{Guid.NewGuid():N}{extension}";
         using var request = CreateRequest(
             HttpMethod.Post,
             $"{supabaseUrl}/storage/v1/object/{Escape(Bucket)}/{EscapePath(objectPath)}",

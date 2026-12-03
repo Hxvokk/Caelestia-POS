@@ -1,29 +1,43 @@
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { createBrand, deleteBrand, updateBrand } from "../../../shared/api/inventoryAdminApi";
+import * as ImagePicker from "expo-image-picker";
+import {
+  createBrand,
+  deleteBrand,
+  updateBrand,
+  uploadBrandLogo,
+  type BrandLogoUploadRequest,
+} from "../../../shared/api/inventoryAdminApi";
 import { getBrands } from "../../../shared/api/inventoryApi";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import type { Brand } from "../../../shared/api/types";
-import { useColors } from "../../../shared/config/ThemeProvider";
-import { Text } from "react-native";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { Image, StyleSheet, Text, View } from "react-native";
 import {
+  AdminCard,
   AdminConfirmModal,
   AdminDangerButton,
   AdminField,
   AdminGuard,
+  AdminHelperText,
   AdminHero,
+  AdminMonogram,
   AdminPage,
   AdminPrimaryButton,
   AdminSecondaryButton,
 } from "../components/AdminAccess";
 
 const NAME_LIMIT = 80;
+const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
 export function BrandFormScreen() {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const brandId = id ? Number(id) : null;
   const isEditing = brandId !== null;
+  const [persistedBrandId, setPersistedBrandId] = useState<number | null>(null);
+  const [selectedLogo, setSelectedLogo] = useState<BrandLogoUploadRequest | null>(null);
   const [brand, setBrand] = useState<Brand | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +64,34 @@ export function BrandFormScreen() {
     };
   }, [brandId]);
 
+  const pickLogo = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.85,
+        exif: false,
+      });
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType;
+      if (mimeType !== "image/jpeg" && mimeType !== "image/png" && mimeType !== "image/webp") {
+        setError("Elige una imagen JPEG, PNG o WebP.");
+        return;
+      }
+      if (asset.fileSize !== undefined && asset.fileSize > LOGO_MAX_BYTES) {
+        setError("El logo no puede superar 5 MB.");
+        return;
+      }
+
+      setSelectedLogo({ uri: asset.uri, mimeType });
+      setError(null);
+    } catch (pickerError) {
+      setError(getApiErrorMessage(pickerError));
+    }
+  };
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/admin/brands"));
 
   const save = async () => {
@@ -62,10 +104,19 @@ export function BrandFormScreen() {
     setIsSaving(true);
     setError(null);
     try {
-      if (brandId !== null) {
-        await updateBrand(brandId, { name: normalizedName });
+      let savedBrandId = brandId ?? persistedBrandId;
+      if (savedBrandId !== null) {
+        await updateBrand(savedBrandId, { name: normalizedName });
       } else {
-        await createBrand({ name: normalizedName });
+        const created = await createBrand({ name: normalizedName });
+        savedBrandId = created.id;
+        setPersistedBrandId(created.id);
+      }
+
+      if (selectedLogo) {
+        const { logoUrl } = await uploadBrandLogo(savedBrandId, selectedLogo);
+        setBrand((current) => (current ? { ...current, logoUrl } : current));
+        setSelectedLogo(null);
       }
       router.dismissTo("/admin/brands");
     } catch (saveError) {
@@ -89,6 +140,8 @@ export function BrandFormScreen() {
       setIsDeleting(false);
     }
   };
+
+  const logoUri = selectedLogo?.uri ?? brand?.logoUrl ?? null;
 
   return (
     <AdminGuard>
@@ -127,6 +180,26 @@ export function BrandFormScreen() {
           required
           value={name}
         />
+        <AdminCard>
+          <Text style={styles.logoTitle}>Logo de la marca</Text>
+          <View style={styles.logoRow}>
+            <View style={styles.logoBox}>
+              {logoUri ? (
+                <Image resizeMode="contain" source={{ uri: logoUri }} style={styles.logoImage} />
+              ) : (
+                <AdminMonogram name={name} size={64} />
+              )}
+            </View>
+            <View style={styles.logoActions}>
+              <AdminSecondaryButton
+                icon="image-outline"
+                label={logoUri ? "Cambiar logo" : "Seleccionar logo"}
+                onPress={() => void pickLogo()}
+              />
+              <AdminHelperText>JPG, PNG o WebP (máx. 5 MB).</AdminHelperText>
+            </View>
+          </View>
+        </AdminCard>
         {error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13 }}>
             {error}
@@ -153,3 +226,21 @@ export function BrandFormScreen() {
     </AdminGuard>
   );
 }
+
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
+  logoTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  logoBox: {
+    width: 110,
+    height: 90,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  logoImage: { width: "100%", height: "100%" },
+  logoActions: { flex: 1, gap: 6 },
+});

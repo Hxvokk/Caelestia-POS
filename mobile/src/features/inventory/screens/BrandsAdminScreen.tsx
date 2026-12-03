@@ -84,6 +84,7 @@ export function BrandsAdminScreen() {
           <AdminListRow
             key={brand.id}
             icon="pricetag-outline"
+            imageUrl={brand.logoUrl}
             monogram={brand.name}
             onPress={() =>
               router.push({ pathname: "/admin/brands/[id]", params: { id: String(brand.id) } })

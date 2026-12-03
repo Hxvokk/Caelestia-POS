@@ -34,7 +34,7 @@ function monogramLetters(name: string): string {
   return (letters.slice(0, 2) || "?").toLocaleUpperCase("es-MX");
 }
 
-/** Colored initials used as a brand mark until real logos can be stored. */
+/** Colored initials used as a brand mark when the brand has no logo. */
 export function AdminMonogram({ name, size = 46 }: { name: string; size?: number }) {
   const colors = useColors();
   return (
@@ -190,11 +190,16 @@ export function AdminListRow({
   const styles = useThemedStyles(createStyles);
   const content = (
     <>
-      <View style={[styles.rowIcon, imageUrl ? styles.rowImageBox : null, monogram !== undefined ? styles.rowMonogramBox : null]}>
-        {monogram !== undefined ? (
-          <AdminMonogram name={monogram} size={46} />
-        ) : imageUrl ? (
+      <View
+        style={[
+          styles.rowIcon,
+          imageUrl ? styles.rowImageBox : monogram !== undefined ? styles.rowMonogramBox : null,
+        ]}
+      >
+        {imageUrl ? (
           <Image resizeMode="contain" source={{ uri: imageUrl }} style={styles.rowImage} />
+        ) : monogram !== undefined ? (
+          <AdminMonogram name={monogram} size={46} />
         ) : (
           <Ionicons name={icon} size={24} color={colors.primary} />
         )}

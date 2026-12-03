@@ -131,6 +131,8 @@ builder.Services.AddHttpClient<IRecommendationAiClient, DeepSeekRecommendationCl
 
 builder.Services.AddScoped<IBrandRepository, BrandRepository>();
 builder.Services.AddScoped<IBrandService, BrandService>();
+builder.Services.AddScoped<IBrandLogoService, BrandLogoService>();
+builder.Services.AddHttpClient<IBrandLogoStorage, SupabaseModelImageStorage>();
 builder.Services.AddScoped<ILaptopModelRepository, LaptopModelRepository>();
 builder.Services.AddScoped<ILaptopModelService, LaptopModelService>();
 builder.Services.AddScoped<IModelImageService, ModelImageService>();

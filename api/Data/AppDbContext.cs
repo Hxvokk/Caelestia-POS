@@ -30,6 +30,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasColumnName("nombre")
                 .HasMaxLength(80)
                 .IsRequired();
+            entity.Property(brand => brand.LogoUrl)
+                .HasColumnName("logo_url")
+                .HasMaxLength(500);
             entity.HasIndex(brand => brand.Name).IsUnique();
         });
 
