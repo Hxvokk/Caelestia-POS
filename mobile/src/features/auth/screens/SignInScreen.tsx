@@ -7,6 +7,7 @@ import { z } from "zod";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { supabase } from "../../../shared/auth/supabase";
+import { useSessionStore } from "../store/sessionStore";
 
 const signInSchema = z.object({
   email: z.email("Escribe un correo válido."),
@@ -18,6 +19,8 @@ type SignInValues = z.infer<typeof signInSchema>;
 export function SignInScreen() {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const signInNotice = useSessionStore((state) => state.signInNotice);
+  const setSignInNotice = useSessionStore((state) => state.setSignInNotice);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const {
@@ -44,6 +47,8 @@ export function SignInScreen() {
       });
       if (error) {
         setRequestError("No se pudo iniciar sesión. Revisa tus datos y que tu cuenta esté activa.");
+      } else {
+        setSignInNotice(null);
       }
     } catch {
       setRequestError("No se pudo iniciar sesión. Revisa tus datos y que tu cuenta esté activa.");
@@ -63,6 +68,11 @@ export function SignInScreen() {
       </View>
 
       <View style={styles.form}>
+        {signInNotice ? (
+          <Text accessibilityRole="alert" style={styles.notice}>
+            {signInNotice}
+          </Text>
+        ) : null}
         <Text style={styles.label}>Correo electrónico</Text>
         <Controller
           control={control}
@@ -149,6 +159,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   brand: {
     marginBottom: spacing.xl,
   },
+  notice: { color: colors.success, fontSize: 14, fontWeight: "700", lineHeight: 20 },
   eyebrow: {
     marginBottom: spacing.sm,
     color: colors.primary,
