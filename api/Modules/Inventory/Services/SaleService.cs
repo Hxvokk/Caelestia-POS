@@ -160,7 +160,8 @@ public sealed class SaleService(AppDbContext dbContext) : ISaleService
                         unit.SerialNumber,
                         model.Brand.Name,
                         model.Name,
-                        detail.UnitPrice);
+                        detail.UnitPrice,
+                        model.ImageUrl);
                 }).ToArray());
 
             return (SaleCreateResult.Success, response, null);

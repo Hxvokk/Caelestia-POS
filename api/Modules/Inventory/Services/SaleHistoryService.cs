@@ -53,7 +53,8 @@ public sealed class SaleHistoryService(ISaleRepository repository) : ISaleHistor
                     unit.SerialNumber,
                     model.Brand.Name,
                     model.Name,
-                    detail.UnitPrice);
+                    detail.UnitPrice,
+                    model.ImageUrl);
             }).ToArray());
     }
 }

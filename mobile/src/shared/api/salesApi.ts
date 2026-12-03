@@ -27,6 +27,7 @@ export type SaleResponse = {
     brandName: string;
     modelName: string;
     unitPrice: number;
+    imageUrl?: string | null;
   }[];
 };
 
