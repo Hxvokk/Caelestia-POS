@@ -4,13 +4,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../../shared/auth/supabase";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useSessionStore } from "../store/sessionStore";
 
 const MIN_LENGTH = 8;
 
 export function ChangePasswordScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const email = useSessionStore((state) => state.session?.user.email);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -161,7 +164,7 @@ export function ChangePasswordScreen() {
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons name="checkmark" size={22} color={colors.surface} />
+            <Ionicons name="checkmark" size={22} color={colors.onPrimary} />
             <Text style={styles.submitText}>
               {isSaving ? "Actualizando…" : "Actualizar contraseña"}
             </Text>
@@ -173,6 +176,8 @@ export function ChangePasswordScreen() {
 }
 
 function Rule({ met, text, touched }: { met: boolean; text: string; touched: boolean }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.ruleRow}>
       <Ionicons
@@ -198,6 +203,8 @@ function PasswordField({
   placeholder: string;
   autoComplete: "current-password" | "new-password";
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [visible, setVisible] = useState(false);
 
   return (
@@ -230,7 +237,7 @@ function PasswordField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -294,6 +301,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   submitDisabled: { opacity: 0.45 },
-  submitText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  submitText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.75 },
 });

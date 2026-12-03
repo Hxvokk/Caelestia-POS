@@ -2,12 +2,15 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
 
 export function SaleResultScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const items = useLastSaleStore((state) => state.items);
   const { status, saleId, total } = useLocalSearchParams<{
@@ -31,7 +34,7 @@ export function SaleResultScreen() {
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={[styles.halo, isRejected ? styles.haloRejected : styles.haloApproved]}>
             <View style={[styles.badge, isRejected ? styles.badgeRejected : styles.badgeApproved]}>
-              <Ionicons name={isRejected ? "close" : "checkmark"} size={44} color={colors.surface} />
+              <Ionicons name={isRejected ? "close" : "checkmark"} size={44} color={colors.onPrimary} />
             </View>
           </View>
           <Text style={styles.title}>{isRejected ? "Pago rechazado" : "Venta completada"}</Text>
@@ -116,7 +119,7 @@ export function SaleResultScreen() {
               onPress={() => router.replace("/checkout")}
               style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
             >
-              <Ionicons name="refresh" size={21} color={colors.surface} />
+              <Ionicons name="refresh" size={21} color={colors.onPrimary} />
               <Text style={styles.primaryButtonText}>Volver al pago</Text>
             </Pressable>
           ) : (
@@ -125,7 +128,7 @@ export function SaleResultScreen() {
               onPress={() => router.replace("/sales")}
               style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
             >
-              <Ionicons name="time-outline" size={22} color={colors.surface} />
+              <Ionicons name="time-outline" size={22} color={colors.onPrimary} />
               <Text style={styles.primaryButtonText}>Ver historial de ventas</Text>
             </Pressable>
           )}
@@ -143,7 +146,7 @@ export function SaleResultScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -242,7 +245,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
   },
-  primaryButtonText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {
     minHeight: 52,
     flexDirection: "row",

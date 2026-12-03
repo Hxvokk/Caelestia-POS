@@ -15,7 +15,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getSalesHistory } from "../../../shared/api/salesApi";
 import type { SaleHistoryItem } from "../../../shared/api/salesApi";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
@@ -28,6 +29,8 @@ function formatDate(date: string): string {
 }
 
 export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } = {}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [sales, setSales] = useState<SaleHistoryItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -147,6 +150,8 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
 }
 
 function LoadingState() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -178,7 +183,7 @@ function LoadingState() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,

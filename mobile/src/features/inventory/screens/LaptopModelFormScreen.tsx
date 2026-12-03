@@ -6,20 +6,25 @@ import { z } from "zod";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import {
   createLaptopModel,
+  deleteLaptopModel,
   uploadLaptopModelImage,
   updateLaptopModel,
   type SaveLaptopModelRequest,
 } from "../../../shared/api/inventoryAdminApi";
 import { getBrands, getLaptopModel } from "../../../shared/api/inventoryApi";
 import type { Brand, LaptopModel } from "../../../shared/api/types";
-import { colors } from "../../../shared/config/theme";
+import { useColors } from "../../../shared/config/ThemeProvider";
 import {
   AdminCard,
+  AdminConfirmModal,
+  AdminDangerButton,
   AdminField,
   AdminGuard,
   AdminHelperText,
   AdminPage,
   AdminPrimaryButton,
+  AdminSecondaryButton,
+  AdminSelect,
 } from "../components/AdminAccess";
 
 const positiveInteger = (value: string) =>
@@ -105,6 +110,7 @@ function modelToFormValues(model: LaptopModel): ModelFormValues {
 }
 
 export function LaptopModelFormScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const modelId = id ? Number(id) : null;
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -119,6 +125,8 @@ export function LaptopModelFormScreen() {
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(Boolean(modelId));
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const effectiveModelId = modelId ?? persistedModelId;
   const selectedBrand = brands.find((brand) => String(brand.id) === values.brandId);
   const isApple = /apple/i.test(selectedBrand?.name ?? "");
@@ -248,7 +256,7 @@ export function LaptopModelFormScreen() {
           : current);
         setSelectedImage(null);
       }
-      router.replace("/admin/models");
+      router.dismissTo("/admin/models");
     } catch (saveError) {
       setValidationMessage(getApiErrorMessage(saveError));
     } finally {
@@ -256,9 +264,39 @@ export function LaptopModelFormScreen() {
     }
   };
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/admin/models"));
+
+  const remove = async () => {
+    if (effectiveModelId === null) return;
+    setIsDeleting(true);
+    try {
+      await deleteLaptopModel(effectiveModelId);
+      setConfirmDelete(false);
+      router.dismissTo("/admin/models");
+    } catch (deleteError) {
+      setConfirmDelete(false);
+      setValidationMessage(getApiErrorMessage(deleteError));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <AdminGuard>
-      <AdminPage title={isEditing ? "Editar modelo" : "Registrar modelo"}>
+      <AdminPage
+        footer={
+          <>
+            <AdminPrimaryButton
+              disabled={isSaving || isLoading || brands.length === 0}
+              icon="checkmark"
+              label={isSaving ? "Guardando…" : "Guardar"}
+              onPress={() => void save()}
+            />
+            <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
+          </>
+        }
+        title={isEditing ? "Editar modelo" : "Nuevo modelo"}
+      >
         {isLoading ? <AdminHelperText>Cargando información…</AdminHelperText> : null}
         {validationMessage ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger }}>
@@ -268,73 +306,53 @@ export function LaptopModelFormScreen() {
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Imagen del modelo</Text>
-          <AdminHelperText>
-            Adjunta una imagen JPEG, PNG o WebP de hasta 5 MB. La imagen debe tener permiso de uso;
-            su estado de derechos permanecerá sin confirmar hasta registrarlo.
-          </AdminHelperText>
-          {selectedImage ? (
-            <Image
-              source={{ uri: selectedImage.uri }}
-              style={{ width: 180, height: 135, borderRadius: 10 }}
-            />
-          ) : model?.imageUrl ? (
-            <Image
-              source={{ uri: model.imageUrl }}
-              style={{ width: 180, height: 135, borderRadius: 10 }}
-            />
-          ) : (
-            <AdminHelperText>No hay una imagen adjunta.</AdminHelperText>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void pickModelImage()}
-            style={{
-              minHeight: 44,
-              alignItems: "center",
-              justifyContent: "center",
-              borderWidth: 1,
-              borderColor: colors.primary,
-              borderRadius: 9,
-            }}
-          >
-            <Text style={{ color: colors.primary, fontWeight: "700" }}>
-              {selectedImage ? "Cambiar imagen seleccionada" : "Seleccionar imagen"}
-            </Text>
-          </Pressable>
-          {selectedImage ? (
-            <AdminHelperText>La imagen se subirá al guardar el modelo.</AdminHelperText>
-          ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View
+              style={{
+                width: 110,
+                height: 90,
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 12,
+                backgroundColor: colors.surface,
+              }}
+            >
+              {selectedImage || model?.imageUrl ? (
+                <Image
+                  resizeMode="contain"
+                  source={{ uri: selectedImage?.uri ?? model?.imageUrl ?? "" }}
+                  style={{ width: "100%", height: "100%" }}
+                />
+              ) : (
+                <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
+                  Sin imagen
+                </Text>
+              )}
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <AdminSecondaryButton
+                icon="image-outline"
+                label={selectedImage || model?.imageUrl ? "Cambiar imagen" : "Seleccionar imagen"}
+                onPress={() => void pickModelImage()}
+              />
+              <AdminHelperText>JPG, PNG o WebP (máx. 5 MB).</AdminHelperText>
+            </View>
+          </View>
         </AdminCard>
 
-        <AdminCard>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Marca</Text>
-          <View style={{ gap: 8 }}>
-            {brands.map((brand) => {
-              const selected = values.brandId === String(brand.id);
-              return (
-                <Pressable
-                  key={brand.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setField("brandId", String(brand.id))}
-                  style={{
-                    padding: 12,
-                    borderWidth: 1,
-                    borderColor: selected ? colors.primary : colors.border,
-                    borderRadius: 9,
-                    backgroundColor: selected ? colors.successBackground : colors.surface,
-                  }}
-                >
-                  <Text style={{ color: colors.text, fontWeight: selected ? "700" : "400" }}>{brand.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {errors.brandId ? <Text style={{ color: colors.danger }}>{errors.brandId}</Text> : null}
-          {brands.length === 0 ? (
-            <AdminHelperText>Registra una marca antes de crear un modelo.</AdminHelperText>
-          ) : null}
-        </AdminCard>
+        <AdminSelect
+          emptyMessage="Registra una marca antes de crear un modelo."
+          label="Marca"
+          onChange={(value) => setField("brandId", value)}
+          options={brands.map((brand) => ({ value: String(brand.id), label: brand.name }))}
+          placeholder="Selecciona una marca"
+          required
+          value={values.brandId}
+        />
+        {errors.brandId ? <Text style={{ color: colors.danger }}>{errors.brandId}</Text> : null}
 
         <AdminField label="Nombre del modelo" value={values.name} onChangeText={(value) => setField("name", value)} />
         {errors.name ? <Text style={{ color: colors.danger }}>{errors.name}</Text> : null}
@@ -373,7 +391,6 @@ export function LaptopModelFormScreen() {
           />
           <AdminField label="VRAM dedicada en GB (opcional)" keyboardType="decimal-pad" value={values.gpuVramGb} onChangeText={(value) => setField("gpuVramGb", value)} />
           {errors.gpuVramGb ? <Text style={{ color: colors.danger }}>{errors.gpuVramGb}</Text> : null}
-          <AdminHelperText>No registres memoria unificada como VRAM dedicada.</AdminHelperText>
         </AdminCard>
 
         <AdminCard>
@@ -384,7 +401,6 @@ export function LaptopModelFormScreen() {
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Niveles de referencia</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Son referencias generales, no promesas de rendimiento.</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>Nivel de CPU</Text>
           <OptionRow values={levelOptions} selected={values.cpuLevel} onSelect={(value) => setField("cpuLevel", value)} />
           {errors.cpuLevel ? <Text style={{ color: colors.danger }}>{errors.cpuLevel}</Text> : null}
@@ -393,19 +409,22 @@ export function LaptopModelFormScreen() {
           {errors.gpuLevel ? <Text style={{ color: colors.danger }}>{errors.gpuLevel}</Text> : null}
         </AdminCard>
 
-        <AdminCard>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>Fotografía</Text>
-          <AdminHelperText>
-            La selección de archivo se añadirá cuando se definan formato, límite y almacenamiento de imágenes, como indica el plan.
-          </AdminHelperText>
-        </AdminCard>
-
-        <AdminPrimaryButton
-          disabled={isSaving || isLoading || brands.length === 0}
-          label={isSaving ? "Guardando…" : "Guardar modelo"}
-          onPress={() => void save()}
-        />
+        {isEditing ? (
+          <AdminDangerButton
+            disabled={isLoading}
+            label="Eliminar modelo"
+            onPress={() => setConfirmDelete(true)}
+          />
+        ) : null}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isDeleting}
+        message={`Se eliminará el modelo "${model?.name ?? ""}". Esta acción no se puede deshacer.`}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => void remove()}
+        title="¿Eliminar modelo?"
+        visible={confirmDelete}
+      />
     </AdminGuard>
   );
 }
@@ -419,6 +438,7 @@ function OptionRow({
   selected: string;
   onSelect: (value: string) => void;
 }) {
+  const colors = useColors();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {values.map((value) => {
@@ -435,10 +455,10 @@ function OptionRow({
               borderWidth: 1,
               borderColor: isSelected ? colors.primary : colors.border,
               borderRadius: 20,
-              backgroundColor: isSelected ? colors.successBackground : colors.surface,
+              backgroundColor: isSelected ? colors.blueBackground : colors.surface,
             }}
           >
-            <Text style={{ color: colors.text }}>
+            <Text style={{ color: isSelected ? colors.primary : colors.text, fontWeight: isSelected ? "700" : "400" }}>
               {value || "Sin especificar"}
             </Text>
           </Pressable>

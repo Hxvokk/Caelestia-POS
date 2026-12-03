@@ -14,7 +14,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getLaptopModel, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopModel, LaptopUnit } from "../../../shared/api/types";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { useSessionStore } from "../../auth/store/sessionStore";
 import { MAX_CART_ITEMS, useCartStore } from "../../sales/store/cartStore";
 import { formatPrice } from "../../sales/utils/formatPrice";
@@ -50,6 +51,8 @@ function levelLabel(model: LaptopModel): string | null {
 }
 
 export function LaptopModelDetailScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const currentUser = useSessionStore((state) => state.currentUser);
@@ -351,7 +354,7 @@ export function LaptopModelDetailScreen() {
               <Ionicons
                 name="cart-outline"
                 size={22}
-                color={canAdd ? colors.surface : colors.muted}
+                color={canAdd ? colors.onPrimary : colors.muted}
               />
               <Text style={[styles.addText, !canAdd && styles.addTextDisabled]}>
                 {canAdd ? "Agregar al carrito" : "No disponible"}
@@ -371,7 +374,7 @@ export function LaptopModelDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -530,7 +533,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   addButtonDisabled: { backgroundColor: colors.background },
-  addText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  addText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   addTextDisabled: { color: colors.muted },
   pressed: { opacity: 0.75 },
 });

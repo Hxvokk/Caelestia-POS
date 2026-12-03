@@ -4,7 +4,8 @@ import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getDashboardMetrics } from "../../../shared/api/inventoryApi";
 import type { DashboardMetrics } from "../../../shared/api/inventoryApi";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import {
   HomeActionCard,
   HomeErrorState,
@@ -36,6 +37,7 @@ function MetricCard({
   actionLabel,
   onPress,
 }: MetricCardProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.metricCard}>
       <Text style={styles.metricTitle}>{title}</Text>
@@ -51,6 +53,7 @@ function MetricCard({
 }
 
 export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
+  const styles = useThemedStyles(createStyles);
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -189,7 +192,7 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   metrics: { gap: spacing.md },
   metricRow: { flexDirection: "row", gap: spacing.md },
   adminAction: { marginTop: spacing.sm },

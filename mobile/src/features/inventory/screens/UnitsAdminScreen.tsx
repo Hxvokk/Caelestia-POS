@@ -1,19 +1,30 @@
 import { useCallback, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { deleteLaptopUnit } from "../../../shared/api/inventoryAdminApi";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopUnit } from "../../../shared/api/types";
-import { colors } from "../../../shared/config/theme";
-import { AdminCard, AdminGuard, AdminHelperText, AdminPage, AdminPrimaryButton, AdminSecondaryButton } from "../components/AdminAccess";
+import { useColors } from "../../../shared/config/ThemeProvider";
+import {
+  AdminChip,
+  AdminGuard,
+  AdminListHeader,
+  AdminListRow,
+  AdminLoading,
+  AdminPage,
+  AdminPrimaryButton,
+  AdminSecondaryButton,
+  AdminState,
+} from "../components/AdminAccess";
 
 export function UnitsAdminScreen() {
-  const { status } = useLocalSearchParams<{ status?: string }>();
+  const colors = useColors();
+  const { status, created } = useLocalSearchParams<{ status?: string; created?: string }>();
   const unitStatus = status === "vendida" || status === "disponible" ? status : undefined;
   const [units, setUnits] = useState<LaptopUnit[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const loadUnits = useCallback(async () => {
     setIsLoading(true);
@@ -24,6 +35,7 @@ export function UnitsAdminScreen() {
       setError(getApiErrorMessage(loadError));
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, [unitStatus]);
 
@@ -33,70 +45,95 @@ export function UnitsAdminScreen() {
     }, [loadUnits]),
   );
 
-  const confirmDelete = (unit: LaptopUnit) => {
-    Alert.alert(
-      "Eliminar unidad",
-      `¿Eliminar la unidad ${unit.serialNumber}?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Eliminar",
-          style: "destructive",
-          onPress: () => {
-            void deleteLaptopUnit(unit.id)
-              .then(loadUnits)
-              .catch((deleteError: unknown) => setError(getApiErrorMessage(deleteError)));
-          },
-        },
-      ],
+  const openNew = () => router.push("/admin/units/new");
+  const canCreate = unitStatus !== "vendida";
+
+  const renderBody = () => {
+    if (isLoading && !hasLoaded) {
+      return (
+        <AdminLoading description="Espera un momento mientras obtenemos la información." title="Cargando unidades…" />
+      );
+    }
+    if (error && units.length === 0) {
+      return (
+        <AdminState
+          badge="alert"
+          description={`${error} Por favor, inténtalo de nuevo.`}
+          title="Ocurrió un error"
+          tone="error"
+        >
+          <AdminPrimaryButton icon="refresh" label="Reintentar" onPress={() => void loadUnits()} />
+        </AdminState>
+      );
+    }
+    if (units.length === 0) {
+      return (
+        <AdminState
+          badge="search"
+          description={
+            unitStatus
+              ? "No hay unidades con este estado."
+              : "Aún no hay unidades registradas. Puedes crear una nueva para comenzar."
+          }
+          title="No hay unidades"
+        >
+          {canCreate ? <AdminPrimaryButton icon="add" label="Nueva unidad" onPress={openNew} /> : null}
+          {unitStatus ? (
+            <AdminSecondaryButton label="Ver todas las unidades" onPress={() => router.replace("/admin/units")} />
+          ) : null}
+        </AdminState>
+      );
+    }
+    return (
+      <>
+        <AdminListHeader
+          actionLabel={canCreate ? "Nueva unidad" : undefined}
+          onAction={canCreate ? openNew : undefined}
+          title={`${unitStatus ? (unitStatus === "vendida" ? "Vendidas" : "Disponibles") : "Unidades"} (${units.length})`}
+        />
+        {unitStatus ? (
+          <AdminSecondaryButton label="Ver todas las unidades" onPress={() => router.replace("/admin/units")} />
+        ) : null}
+        {created && Number(created) > 0 ? (
+          <Text accessibilityRole="status" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
+            Se registraron {created} {Number(created) === 1 ? "unidad" : "unidades"}.
+          </Text>
+        ) : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {error}
+          </Text>
+        ) : null}
+        {units.map((unit) => (
+          <AdminListRow
+            key={unit.id}
+            badge={
+              <AdminChip
+                label={unit.status === "disponible" ? "Disponible" : "Vendida"}
+                tone={unit.status === "disponible" ? "success" : "danger"}
+              />
+            }
+            icon="cube-outline"
+            onPress={
+              unit.status === "disponible"
+                ? () =>
+                    router.push({ pathname: "/admin/units/[id]/edit", params: { id: String(unit.id) } })
+                : undefined
+            }
+            subtitle={`Modelo: ${unit.brandName} ${unit.modelName}`}
+            title={unit.serialNumber}
+          />
+        ))}
+      </>
     );
   };
 
+  const showList = hasLoaded && units.length > 0;
+
   return (
     <AdminGuard>
-      <AdminPage title={unitStatus ? `Unidades ${unitStatus}` : "Unidades físicas"}>
-        {unitStatus !== "vendida" ? (
-          <AdminPrimaryButton
-            label="Registrar unidad"
-            onPress={() => router.push("/admin/units/new")}
-          />
-        ) : null}
-        {unitStatus ? (
-          <AdminSecondaryButton
-            label="Ver todas las unidades"
-            onPress={() => router.replace("/admin/units")}
-          />
-        ) : null}
-        <AdminHelperText>
-          Las unidades vendidas o con historial no se pueden editar ni eliminar.
-        </AdminHelperText>
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
-        {isLoading ? <AdminHelperText>Cargando unidades…</AdminHelperText> : null}
-        {units.map((unit) => (
-          <AdminCard key={unit.id}>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>{unit.brandName} {unit.modelName}</Text>
-            <Text style={{ color: colors.muted }}>Serie: {unit.serialNumber}</Text>
-            <Text style={{ color: unit.status === "disponible" ? colors.success : colors.muted, fontWeight: "700" }}>
-              {unit.status === "disponible" ? "Disponible" : "Vendida"}
-            </Text>
-            {unit.status === "disponible" ? (
-              <>
-                <AdminSecondaryButton
-                  label="Editar unidad"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/admin/units/[id]/edit",
-                      params: { id: String(unit.id) },
-                    })
-                  }
-                />
-                <AdminSecondaryButton label="Eliminar unidad" onPress={() => confirmDelete(unit)} />
-              </>
-            ) : (
-              <AdminHelperText>El historial de venta protege esta unidad.</AdminHelperText>
-            )}
-          </AdminCard>
-        ))}
+      <AdminPage scroll={showList} title="Unidades">
+        {renderBody()}
       </AdminPage>
     </AdminGuard>
   );

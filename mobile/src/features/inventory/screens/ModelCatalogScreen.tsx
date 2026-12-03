@@ -25,7 +25,8 @@ import type {
   LaptopModelFilters,
   LaptopUnit,
 } from "../../../shared/api/types";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { useSessionStore } from "../../auth/store/sessionStore";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 
@@ -59,10 +60,13 @@ function formatModelMemory(model: LaptopModel): string {
 }
 
 export function ModelCatalogScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const currentUser = useSessionStore((state) => state.currentUser);
   const setCurrentUser = useSessionStore((state) => state.setCurrentUser);
   const cartItems = useCartStore((state) => state.items);
   const addItem = useCartStore((state) => state.addItem);
+  const removeItem = useCartStore((state) => state.removeItem);
   const cartCount = cartItems.length;
   const cartIsFull = cartCount >= MAX_CART_ITEMS;
   const filtersRef = useRef<LaptopModelFilters>({});
@@ -122,6 +126,12 @@ export function ModelCatalogScreen() {
     }
     return counts;
   }, [units]);
+
+  const removeModelFromCart = (model: LaptopModel) => {
+    const inCart = cartItems.filter((cartItem) => cartItem.modelId === model.id);
+    const last = inCart[inCart.length - 1];
+    if (last) removeItem(last.unitId);
+  };
 
   const addModelToCart = (model: LaptopModel) => {
     const unit = units.find(
@@ -291,7 +301,7 @@ export function ModelCatalogScreen() {
       onPress={() => router.push("/cart")}
       style={styles.cartButton}
     >
-      <Ionicons name="cart-outline" size={25} color={colors.surface} />
+      <Ionicons name="cart-outline" size={25} color={colors.onPrimary} />
       <View style={styles.cartBadge}>
         <Text style={styles.cartBadgeText}>{cartCount}</Text>
       </View>
@@ -376,7 +386,7 @@ export function ModelCatalogScreen() {
                   <Ionicons
                     name="options-outline"
                     size={22}
-                    color={showFilters ? colors.surface : colors.primary}
+                    color={showFilters ? colors.onPrimary : colors.primary}
                   />
                   {advancedApplied ? <View style={styles.filterDot} /> : null}
                 </Pressable>
@@ -520,27 +530,55 @@ export function ModelCatalogScreen() {
                       {formatPrice(item.price)}
                     </Text>
                   </View>
-                  <Pressable
-                    accessibilityLabel={`Agregar ${item.brandName} ${item.name} al carrito`}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: !canAdd }}
-                    disabled={!canAdd}
-                    onPress={() => addModelToCart(item)}
-                    style={({ pressed }) => [
-                      styles.addButton,
-                      !canAdd && styles.addButtonDisabled,
-                      pressed && styles.cardPressed,
-                    ]}
-                  >
-                    <Ionicons
-                      name="cart-outline"
-                      size={18}
-                      color={canAdd ? colors.surface : colors.muted}
-                    />
-                    <Text style={[styles.addText, !canAdd && styles.addTextDisabled]}>
-                      {addLabel}
-                    </Text>
-                  </Pressable>
+                  {inCart > 0 ? (
+                    <View style={styles.cartStepper}>
+                      <Pressable
+                        accessibilityLabel={`Quitar una unidad de ${item.brandName} ${item.name} del carrito`}
+                        accessibilityRole="button"
+                        onPress={() => removeModelFromCart(item)}
+                        style={styles.cartStepButton}
+                      >
+                        <Ionicons
+                          name={inCart === 1 ? "trash-outline" : "remove"}
+                          size={20}
+                          color={colors.onPrimary}
+                        />
+                      </Pressable>
+                      <Text style={styles.cartStepValue}>{inCart}</Text>
+                      <Pressable
+                        accessibilityLabel={`Agregar otra unidad de ${item.brandName} ${item.name} al carrito`}
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: !canAdd }}
+                        disabled={!canAdd}
+                        onPress={() => addModelToCart(item)}
+                        style={[styles.cartStepButton, !canAdd && styles.cartStepDisabled]}
+                      >
+                        <Ionicons name="add" size={20} color={colors.onPrimary} />
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityLabel={`Agregar ${item.brandName} ${item.name} al carrito`}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: !canAdd }}
+                      disabled={!canAdd}
+                      onPress={() => addModelToCart(item)}
+                      style={({ pressed }) => [
+                        styles.addButton,
+                        !canAdd && styles.addButtonDisabled,
+                        pressed && styles.cardPressed,
+                      ]}
+                    >
+                      <Ionicons
+                        name="cart-outline"
+                        size={18}
+                        color={canAdd ? colors.onPrimary : colors.muted}
+                      />
+                      <Text style={[styles.addText, !canAdd && styles.addTextDisabled]}>
+                        {addLabel}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               </Pressable>
             );
@@ -560,6 +598,8 @@ function SpecLine({
   text: string;
   lines?: number;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.specLine}>
       <Ionicons name={icon} size={15} color={colors.muted} />
@@ -583,6 +623,8 @@ function LabeledInput({
   placeholder: string;
   keyboardType?: "decimal-pad" | "number-pad";
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -612,6 +654,8 @@ function SelectField({
   anyLabel: string;
   onChange: (value: string) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
   const choose = (next: string) => {
@@ -666,6 +710,7 @@ function FilterChip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -689,12 +734,14 @@ function StatePanel({
   description: string;
   children?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.statePanel}>
       <View style={styles.stateIcon}>
         <Ionicons name="laptop-outline" size={58} color={colors.muted} />
         <View style={styles.stateBadge}>
-          <Ionicons name={badge} size={16} color={colors.surface} />
+          <Ionicons name={badge} size={16} color={colors.onPrimary} />
         </View>
       </View>
       <Text style={styles.stateTitle}>{title}</Text>
@@ -715,6 +762,8 @@ function StateButton({
   onPress: () => void;
   secondary?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -734,12 +783,14 @@ function StateButton({
 }
 
 function CatalogSkeleton() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View accessibilityLabel="Cargando catálogo" style={styles.skeletonList}>
       {[0, 1, 2].map((key) => (
         <View key={key} style={styles.skeletonCard}>
           <View style={styles.skeletonImage}>
-            <Ionicons name="laptop-outline" size={34} color="#BECBE0" />
+            <Ionicons name="laptop-outline" size={34} color={colors.skeletonStrong} />
           </View>
           <View style={styles.skeletonCopy}>
             <View style={styles.skeletonLineMedium} />
@@ -756,7 +807,7 @@ function CatalogSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -786,7 +837,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.primary,
   },
-  cartBadgeText: { color: colors.surface, fontSize: 12, fontWeight: "800" },
+  cartBadgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: "800" },
   searchBox: {
     minHeight: 48,
     flexDirection: "row",
@@ -811,7 +862,7 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: colors.primary },
   chipText: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  chipSelectedText: { color: colors.surface },
+  chipSelectedText: { color: colors.onPrimary },
   filterButton: {
     width: 44,
     height: 44,
@@ -901,7 +952,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.primary,
   },
-  applyText: { color: colors.surface, fontSize: 14, fontWeight: "800" },
+  applyText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
   resultsLabel: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   modelCard: {
     gap: spacing.sm,
@@ -964,8 +1015,24 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.primary,
   },
+  cartStepper: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 11,
+    backgroundColor: colors.primary,
+  },
+  cartStepButton: { width: 42, height: 44, alignItems: "center", justifyContent: "center" },
+  cartStepDisabled: { opacity: 0.4 },
+  cartStepValue: {
+    minWidth: 32,
+    color: colors.onPrimary,
+    fontSize: 16,
+    fontWeight: "800",
+    textAlign: "center",
+  },
   addButtonDisabled: { backgroundColor: colors.background },
-  addText: { color: colors.surface, fontSize: 14, fontWeight: "800" },
+  addText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
   addTextDisabled: { color: colors.muted },
   statePanel: {
     flexGrow: 1,
@@ -1000,7 +1067,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   stateButtonSecondary: { backgroundColor: colors.blueBackground },
-  stateButtonText: { color: colors.surface, fontSize: 15, fontWeight: "800" },
+  stateButtonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "800" },
   stateButtonSecondaryText: { color: colors.primary },
   skeletonList: { gap: spacing.md },
   skeletonCard: {
@@ -1019,12 +1086,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "#E5EBF4",
+    backgroundColor: colors.skeleton,
   },
   skeletonCopy: { flex: 1, gap: spacing.sm },
-  skeletonLineMedium: { width: "70%", height: 14, borderRadius: 7, backgroundColor: "#D3DCEB" },
-  skeletonLineWide: { width: "90%", height: 14, borderRadius: 7, backgroundColor: "#D3DCEB" },
-  skeletonLineShort: { width: "45%", height: 14, borderRadius: 7, backgroundColor: "#D3DCEB" },
+  skeletonLineMedium: { width: "70%", height: 14, borderRadius: 7, backgroundColor: colors.skeletonStrong },
+  skeletonLineWide: { width: "90%", height: 14, borderRadius: 7, backgroundColor: colors.skeletonStrong },
+  skeletonLineShort: { width: "45%", height: 14, borderRadius: 7, backgroundColor: colors.skeletonStrong },
   loadingRow: {
     flexDirection: "row",
     alignItems: "center",

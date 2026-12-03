@@ -17,9 +17,11 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 
 function CaelestiaBrand() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View accessibilityLabel="Caelestia POS" accessible style={styles.brandLockup}>
       <Svg height={38} viewBox="0 0 48 40" width={46}>
@@ -33,7 +35,7 @@ function CaelestiaBrand() {
             <Stop offset="1" stopColor="#7CC8FF" />
           </LinearGradient>
         </Defs>
-        <G origin="24,20" rotation="-26">
+        <G transform="rotate(-26 24 20)">
           <Path
             d="M3 20A21 7 0 0 1 45 20"
             fill="none"
@@ -49,7 +51,7 @@ function CaelestiaBrand() {
           strokeLinecap="round"
           strokeWidth={5}
         />
-        <G origin="24,20" rotation="-26">
+        <G transform="rotate(-26 24 20)">
           <Path
             d="M3 20A21 7 0 0 0 45 20"
             fill="none"
@@ -77,6 +79,8 @@ export function BrandHeader({
   action?: ReactNode;
   onBack?: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.header}>
       <View pointerEvents="none" style={styles.headerArtwork}>
@@ -92,7 +96,7 @@ export function BrandHeader({
             onPress={onBack}
             style={[styles.profileButton, styles.backButton]}
           >
-            <Ionicons name="arrow-back" size={23} color={colors.surface} />
+            <Ionicons name="arrow-back" size={23} color={colors.onPrimary} />
           </Pressable>
         ) : null}
         <CaelestiaBrand />
@@ -103,7 +107,7 @@ export function BrandHeader({
             onPress={() => router.push("/profile")}
             style={styles.profileButton}
           >
-            <Ionicons name="person-outline" size={23} color={colors.surface} />
+            <Ionicons name="person-outline" size={23} color={colors.onPrimary} />
           </Pressable>
         )}
       </View>
@@ -120,6 +124,7 @@ export function HomeFrame({
   children: ReactNode;
   promoState?: "normal" | "loading" | "hidden";
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <BrandHeader title="Inicio" subtitle="Gestiona tu punto de venta" />
@@ -136,6 +141,8 @@ export function HomeFrame({
 }
 
 export function PromoBanner() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.promo}>
       <View pointerEvents="none" style={styles.promoArtwork}>
@@ -158,6 +165,7 @@ export function PromoBanner() {
 }
 
 export function HomeSectionTitle({ children }: { children: string }) {
+  const styles = useThemedStyles(createStyles);
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
@@ -174,6 +182,8 @@ export function HomeMetricCard({
   icon: React.ComponentProps<typeof Ionicons>["name"];
   tone: "blue" | "indigo" | "green" | "teal";
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.metricCard, styles[`metric${tone}`]]}>
       <Ionicons name={icon} size={23} color={colors.primary} />
@@ -199,6 +209,8 @@ export function HomeActionCard({
   onPress: () => void;
   style?: ViewStyle;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -224,12 +236,14 @@ export function HomeErrorState({
   onRetry: () => void;
   title?: string;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.errorState}>
       <View style={styles.errorIcon}>
         <Ionicons name="laptop-outline" size={58} color={colors.muted} />
         <View style={styles.errorBadge}>
-          <Ionicons name="alert" size={17} color={colors.surface} />
+          <Ionicons name="alert" size={17} color={colors.onPrimary} />
         </View>
       </View>
       <Text style={styles.errorTitle}>{title}</Text>
@@ -239,7 +253,7 @@ export function HomeErrorState({
         onPress={onRetry}
         style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
       >
-        <Ionicons name="refresh" size={19} color={colors.surface} />
+        <Ionicons name="refresh" size={19} color={colors.onPrimary} />
         <Text style={styles.retryText}>Reintentar</Text>
       </Pressable>
     </View>
@@ -247,6 +261,7 @@ export function HomeErrorState({
 }
 
 export function HomeSkeleton({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.skeletonContent}>
       {children}
@@ -263,6 +278,7 @@ export function HomeSkeleton({ children }: { children: ReactNode }) {
 }
 
 function PromoSkeleton() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.promoSkeleton}>
       <View style={styles.skeletonCopy}>
@@ -275,7 +291,7 @@ function PromoSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   header: {
     position: "relative",
@@ -334,7 +350,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   brandMark: { width: 46, height: 38 },
-  brand: { flexShrink: 1, color: colors.surface, fontSize: 19, fontWeight: "800" },
+  brand: { flexShrink: 1, color: colors.onPrimary, fontSize: 19, fontWeight: "800" },
   brandAccent: { color: colors.accent },
   profileButton: {
     width: 42,
@@ -345,7 +361,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF24",
   },
   backButton: { marginRight: spacing.sm },
-  pageTitle: { marginTop: spacing.sm, color: colors.surface, fontSize: 30, fontWeight: "800" },
+  pageTitle: { marginTop: spacing.sm, color: colors.onPrimary, fontSize: 30, fontWeight: "800" },
   pageSubtitle: { color: "#E7ECF7", fontSize: 15 },
   content: {
     flexGrow: 1,
@@ -398,7 +414,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "34deg" }],
   },
   promoCopy: { flex: 1, gap: spacing.sm },
-  promoTitle: { color: colors.surface, fontSize: 19, fontWeight: "800", lineHeight: 24 },
+  promoTitle: { color: colors.onPrimary, fontSize: 19, fontWeight: "800", lineHeight: 24 },
   promoDescription: { color: "#E5E9FF", fontSize: 13, lineHeight: 18 },
   laptopIllustration: {
     position: "relative",
@@ -502,7 +518,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.primary,
   },
-  retryText: { color: colors.surface, fontSize: 15, fontWeight: "800" },
+  retryText: { color: colors.onPrimary, fontSize: 15, fontWeight: "800" },
   skeletonContent: { gap: spacing.md },
   promoSkeleton: {
     minHeight: 148,
@@ -511,38 +527,38 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: 18,
-    backgroundColor: "#E6ECF5",
+    backgroundColor: colors.skeleton,
   },
   skeletonCopy: { flex: 1, gap: spacing.sm },
   skeletonLineWide: {
     width: "90%",
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#BECBE0",
+    backgroundColor: colors.skeletonStrong,
   },
   skeletonLineMedium: {
     width: "78%",
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#BECBE0",
+    backgroundColor: colors.skeletonStrong,
   },
   skeletonLineShort: {
     width: "58%",
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#BECBE0",
+    backgroundColor: colors.skeletonStrong,
   },
   skeletonImage: {
     width: 74,
     height: 74,
     borderRadius: 14,
-    backgroundColor: "#BECBE0",
+    backgroundColor: colors.skeletonStrong,
   },
   skeletonRow: { flexDirection: "row", gap: spacing.md },
   skeletonMetric: {
     flex: 1,
     height: 138,
     borderRadius: 15,
-    backgroundColor: "#E5EBF4",
+    backgroundColor: colors.skeleton,
   },
 });

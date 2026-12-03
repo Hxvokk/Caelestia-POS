@@ -1,82 +1,114 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Text } from "react-native";
-import { router } from "expo-router";
-import { deleteLaptopModel } from "../../../shared/api/inventoryAdminApi";
+import { useCallback, useState } from "react";
+import { Text } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
-import { getLaptopModels } from "../../../shared/api/inventoryApi";
+import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopModel } from "../../../shared/api/types";
-import { colors } from "../../../shared/config/theme";
-import { AdminCard, AdminGuard, AdminHelperText, AdminPage, AdminPrimaryButton, AdminSecondaryButton } from "../components/AdminAccess";
+import { useColors } from "../../../shared/config/ThemeProvider";
+import {
+  AdminChip,
+  AdminGuard,
+  AdminListHeader,
+  AdminListRow,
+  AdminLoading,
+  AdminPage,
+  AdminPrimaryButton,
+  AdminState,
+} from "../components/AdminAccess";
 
 export function ModelsAdminScreen() {
+  const colors = useColors();
   const [models, setModels] = useState<LaptopModel[]>([]);
+  const [unitCounts, setUnitCounts] = useState<Map<number, number>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const loadModels = useCallback(async () => {
     setIsLoading(true);
     try {
-      setModels(await getLaptopModels());
+      const [nextModels, units] = await Promise.all([getLaptopModels(), getLaptopUnits()]);
+      const counts = new Map<number, number>();
+      for (const unit of units) counts.set(unit.modelId, (counts.get(unit.modelId) ?? 0) + 1);
+      setModels(nextModels);
+      setUnitCounts(counts);
       setError(null);
     } catch (loadError) {
       setError(getApiErrorMessage(loadError));
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, []);
 
-  useEffect(() => {
-    void Promise.resolve().then(loadModels);
-  }, [loadModels]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadModels();
+    }, [loadModels]),
+  );
 
-  const confirmDelete = (model: LaptopModel) => {
-    Alert.alert(
-      "Eliminar modelo",
-      `¿Eliminar ${model.brandName} ${model.name}? Solo se permite si no tiene unidades asociadas.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Eliminar",
-          style: "destructive",
-          onPress: () => {
-            void deleteLaptopModel(model.id)
-              .then(loadModels)
-              .catch((deleteError: unknown) => setError(getApiErrorMessage(deleteError)));
-          },
-        },
-      ],
+  const openNew = () => router.push("/admin/models/new");
+
+  const renderBody = () => {
+    if (isLoading && !hasLoaded) {
+      return (
+        <AdminLoading description="Espera un momento mientras obtenemos la información." title="Cargando modelos…" />
+      );
+    }
+    if (error && models.length === 0) {
+      return (
+        <AdminState
+          badge="alert"
+          description={`${error} Por favor, inténtalo de nuevo.`}
+          title="Ocurrió un error"
+          tone="error"
+        >
+          <AdminPrimaryButton icon="refresh" label="Reintentar" onPress={() => void loadModels()} />
+        </AdminState>
+      );
+    }
+    if (models.length === 0) {
+      return (
+        <AdminState
+          badge="search"
+          description="Aún no hay modelos registrados. Puedes crear uno nuevo para comenzar."
+          title="No hay modelos"
+        >
+          <AdminPrimaryButton icon="add" label="Nuevo modelo" onPress={openNew} />
+        </AdminState>
+      );
+    }
+    return (
+      <>
+        <AdminListHeader actionLabel="Nuevo modelo" onAction={openNew} title={`Modelos (${models.length})`} />
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {error}
+          </Text>
+        ) : null}
+        {models.map((model) => (
+          <AdminListRow
+            key={model.id}
+            badge={<AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />}
+            icon="laptop-outline"
+            imageUrl={model.imageUrl}
+            onPress={() =>
+              router.push({ pathname: "/admin/models/[id]/edit", params: { id: String(model.id) } })
+            }
+            subtitle={`Marca: ${model.brandName}`}
+            title={model.name}
+          />
+        ))}
+      </>
     );
   };
 
+  const showList = hasLoaded && models.length > 0;
+
   return (
     <AdminGuard>
-      <AdminPage title="Modelos">
-        <AdminPrimaryButton
-          label="Registrar modelo"
-          onPress={() => router.push("/admin/models/new")}
-        />
-        <AdminHelperText>
-          La API impide eliminar modelos que tengan unidades físicas asociadas.
-        </AdminHelperText>
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
-        {isLoading ? <AdminHelperText>Cargando modelos…</AdminHelperText> : null}
-        {models.map((model) => (
-          <AdminCard key={model.id}>
-            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{model.brandName}</Text>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>{model.name}</Text>
-            <Text style={{ color: colors.muted }}>{model.processorOrChip} · {model.storageGb} GB {model.storageType}</Text>
-            <AdminSecondaryButton
-              label="Editar modelo"
-              onPress={() =>
-                router.push({
-                  pathname: "/admin/models/[id]/edit",
-                  params: { id: String(model.id) },
-                })
-              }
-            />
-            <AdminSecondaryButton label="Eliminar modelo" onPress={() => confirmDelete(model)} />
-          </AdminCard>
-        ))}
+      <AdminPage scroll={showList} title="Modelos">
+        {renderBody()}
       </AdminPage>
     </AdminGuard>
   );
