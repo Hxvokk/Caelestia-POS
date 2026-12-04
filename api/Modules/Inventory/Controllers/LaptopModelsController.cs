@@ -12,6 +12,9 @@ public sealed class LaptopModelsController(
     ILaptopModelService modelService,
     IModelImageService modelImageService) : ControllerBase
 {
+    private const string DuplicateModelTitle =
+        "Ya existe un modelo igual con la misma marca, nombre y especificaciones.";
+
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<LaptopModelResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<LaptopModelResponse>>> GetAll(
@@ -70,6 +73,15 @@ public sealed class LaptopModelsController(
             });
         }
 
+        if (result == ModelWriteResult.DuplicateModel)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = DuplicateModelTitle,
+                Status = StatusCodes.Status409Conflict
+            });
+        }
+
         return CreatedAtAction(nameof(GetById), new { id = model!.Id }, model);
     }
 
@@ -101,6 +113,11 @@ public sealed class LaptopModelsController(
             ModelWriteResult.DuplicateSku => Conflict(new ProblemDetails
             {
                 Title = "El SKU ya está registrado para esta marca.",
+                Status = StatusCodes.Status409Conflict
+            }),
+            ModelWriteResult.DuplicateModel => Conflict(new ProblemDetails
+            {
+                Title = DuplicateModelTitle,
                 Status = StatusCodes.Status409Conflict
             }),
             _ => NoContent()

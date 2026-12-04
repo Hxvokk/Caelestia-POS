@@ -19,6 +19,12 @@ public interface ILaptopModelRepository
         long? excludedModelId,
         CancellationToken cancellationToken);
 
+    // True when another model has the same brand, name and specifications (price, SKU, images ignored).
+    Task<bool> ExactModelExistsAsync(
+        LaptopModel candidate,
+        long? excludedModelId,
+        CancellationToken cancellationToken);
+
     Task<bool> BrandExistsAsync(long id, CancellationToken cancellationToken);
 
     Task<bool> HasUnitsAsync(long modelId, CancellationToken cancellationToken);
