@@ -289,10 +289,17 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               keyboardType="decimal-pad"
               maxLength={String(budgetCap).length + 3}
               onChangeText={(value) => {
-                // Keep only digits and one decimal separator, and ignore any edit that goes over the cap.
+                // Keep only digits and one decimal separator; a value over the cap is set to the cap.
                 const cleaned = sanitizeAmount(value);
                 const amount = Number(cleaned.replace(",", "."));
-                if (Number.isFinite(amount) && amount > budgetCap) return;
+                if (Number.isFinite(amount) && amount > budgetCap) {
+                  setBudget(String(budgetCap));
+                  setErrors((current) => ({
+                    ...current,
+                    budget: `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`,
+                  }));
+                  return;
+                }
                 setBudget(cleaned);
                 setErrors((current) => ({ ...current, budget: undefined }));
               }}

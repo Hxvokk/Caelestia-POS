@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Text } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
-import { getLaptopUnits } from "../../../shared/api/inventoryApi";
+import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopUnit } from "../../../shared/api/types";
 import { useColors } from "../../../shared/config/ThemeProvider";
 import {
@@ -16,12 +16,14 @@ import {
   AdminSecondaryButton,
   AdminState,
 } from "../components/AdminAccess";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 export function UnitsAdminScreen() {
   const colors = useColors();
   const { status, created } = useLocalSearchParams<{ status?: string; created?: string }>();
   const unitStatus = status === "vendida" || status === "disponible" ? status : undefined;
   const [units, setUnits] = useState<LaptopUnit[]>([]);
+  const [specsByModel, setSpecsByModel] = useState<Map<number, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -29,7 +31,12 @@ export function UnitsAdminScreen() {
   const loadUnits = useCallback(async () => {
     setIsLoading(true);
     try {
-      setUnits(await getLaptopUnits({ status: unitStatus }));
+      const [nextUnits, models] = await Promise.all([
+        getLaptopUnits({ status: unitStatus }),
+        getLaptopModels(),
+      ]);
+      setUnits(nextUnits);
+      setSpecsByModel(new Map(models.map((model) => [model.id, formatModelSpecs(model)])));
       setError(null);
     } catch (loadError) {
       setError(getApiErrorMessage(loadError));
@@ -120,7 +127,7 @@ export function UnitsAdminScreen() {
                     router.push({ pathname: "/admin/units/[id]/edit", params: { id: String(unit.id) } })
                 : undefined
             }
-            subtitle={`Modelo: ${unit.brandName} ${unit.modelName}`}
+            subtitle={`Modelo: ${unit.brandName} ${unit.modelName}${specsByModel.get(unit.modelId) ? `\n${specsByModel.get(unit.modelId)}` : ""}`}
             title={unit.serialNumber}
           />
         ))}

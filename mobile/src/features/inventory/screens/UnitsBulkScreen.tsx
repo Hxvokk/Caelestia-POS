@@ -16,6 +16,7 @@ import {
   AdminSecondaryButton,
   AdminState,
 } from "../components/AdminAccess";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 const MAX_PER_MODEL = 200;
 
@@ -137,7 +138,7 @@ export function UnitsBulkScreen() {
       if (stockFilter === "stocked" && stock === 0) return false;
       if (stockFilter === "selected" && (quantities[model.id] ?? 0) === 0) return false;
       if (!query) return true;
-      return [model.name, model.brandName, model.sku].some((value) =>
+      return [model.name, model.brandName, model.sku, model.processorOrChip].some((value) =>
         String(value ?? "").toLocaleLowerCase("es-MX").includes(query),
       );
     });
@@ -276,6 +277,9 @@ export function UnitsBulkScreen() {
                   <Text style={styles.brand}>{model.brandName}</Text>
                   <Text numberOfLines={2} style={styles.name}>
                     {model.name}
+                  </Text>
+                  <Text numberOfLines={2} style={styles.meta}>
+                    {formatModelSpecs(model)}
                   </Text>
                   <Text style={styles.meta}>
                     Stock actual: {stockByModel.get(model.id) ?? 0} · Próxima serie: {preview}

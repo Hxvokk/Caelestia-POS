@@ -23,6 +23,7 @@ import {
   AdminSecondaryButton,
   AdminSelect,
 } from "../components/AdminAccess";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 const unitFormSchema = z.object({
   modelId: z.string().min(1, "Selecciona un modelo."),
@@ -145,7 +146,7 @@ export function LaptopUnitFormScreen() {
           }}
           options={models.map((model) => ({
             value: String(model.id),
-            label: `${model.brandName} · ${model.name}`,
+            label: `${model.brandName} · ${model.name} · ${formatModelSpecs(model)}`,
           }))}
           placeholder={isLoading ? "Cargando modelos…" : "Selecciona un modelo"}
           required

@@ -29,6 +29,7 @@ import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { useSessionStore } from "../../auth/store/sessionStore";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -148,6 +149,7 @@ export function ModelCatalogScreen() {
       serialNumber: unit.serialNumber,
       unitPrice: model.price,
       imageUrl: model.imageUrl,
+      specs: formatModelSpecs(model),
     });
   };
 
