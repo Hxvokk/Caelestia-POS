@@ -178,7 +178,7 @@ export function UnitsBulkScreen() {
     if (running) {
       return (
         <AdminLoading
-          description={`Se han creado ${running.done} de ${running.total} unidades.`}
+          description={`Registrando ${running.total} ${running.total === 1 ? "unidad" : "unidades"}. Esto puede tardar unos segundos.`}
           title="Generando unidades…"
         />
       );

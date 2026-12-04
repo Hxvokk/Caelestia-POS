@@ -30,6 +30,14 @@ type Phase = "form" | "loading" | "results" | "error";
 const NEEDS_LIMIT = 1000;
 const DEFAULT_BUDGET_CAP = 100000;
 
+/** Keeps digits and a single decimal separator. */
+function sanitizeAmount(value: string): string {
+  const cleaned = value.replace(/[^\d.,]/g, "");
+  const firstSeparator = cleaned.search(/[.,]/);
+  if (firstSeparator === -1) return cleaned;
+  return cleaned.slice(0, firstSeparator + 1) + cleaned.slice(firstSeparator + 1).replace(/[.,]/g, "");
+}
+
 function parseOptionalPositiveInteger(value: string): number | null | undefined {
   if (!value.trim()) return null;
   if (!/^\d+$/.test(value.trim())) return undefined;
@@ -279,9 +287,13 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             <TextInput
               accessibilityLabel="Presupuesto máximo en pesos mexicanos"
               keyboardType="decimal-pad"
-              maxLength={9}
+              maxLength={String(budgetCap).length + 3}
               onChangeText={(value) => {
-                setBudget(value);
+                // Keep only digits and one decimal separator, and ignore any edit that goes over the cap.
+                const cleaned = sanitizeAmount(value);
+                const amount = Number(cleaned.replace(",", "."));
+                if (Number.isFinite(amount) && amount > budgetCap) return;
+                setBudget(cleaned);
                 setErrors((current) => ({ ...current, budget: undefined }));
               }}
               placeholder="Ej. 25000"
