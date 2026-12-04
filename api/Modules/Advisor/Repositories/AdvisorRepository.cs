@@ -24,4 +24,18 @@ public sealed class AdvisorRepository(AppDbContext dbContext) : IAdvisorReposito
             .AsNoTracking()
             .Where(model => model.Units.Any(unit => unit.Status == "disponible"))
             .MaxAsync(model => (decimal?)model.Price, cancellationToken);
+
+    public async Task<IReadOnlyList<LaptopModel>> GetAvailableModelsByIdsAsync(
+        IReadOnlyCollection<long> modelIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = modelIds.Distinct().ToArray();
+        return await dbContext.LaptopModels
+            .AsNoTracking()
+            .Include(model => model.Brand)
+            .Where(model =>
+                ids.Contains(model.Id) &&
+                model.Units.Any(unit => unit.Status == "disponible"))
+            .ToListAsync(cancellationToken);
+    }
 }

@@ -9,4 +9,8 @@ public interface IAdvisorRepository
         CancellationToken cancellationToken);
 
     Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LaptopModel>> GetAvailableModelsByIdsAsync(
+        IReadOnlyCollection<long> modelIds,
+        CancellationToken cancellationToken);
 }

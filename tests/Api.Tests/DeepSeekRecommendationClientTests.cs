@@ -91,6 +91,73 @@ public sealed class DeepSeekRecommendationClientTests
         Assert.Equal(0, handler.RequestCount);
     }
 
+    [Fact]
+    public async Task ComparisonRequestSendsQuestionAndSpecsButNeverSerialNumbers()
+    {
+        var handler = new CapturingHandler(
+            HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"answer\":\"Model 7 es mejor.\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+        var model = new LaptopModel
+        {
+            Id = 7,
+            Name = "Model 7",
+            ProcessorOrChip = "CPU model",
+            Price = 20_000m,
+            StorageGb = 512,
+            Brand = new Brand { Name = "Brand" },
+            Units = [new LaptopUnit { SerialNumber = "PRIVATE-SERIAL-123" }]
+        };
+
+        var answer = await client.AnswerComparisonAsync(
+            "which is better",
+            "video editing",
+            [model],
+            CancellationToken.None);
+
+        Assert.Equal("Model 7 es mejor.", answer);
+        Assert.Contains("which is better", handler.RequestBody);
+        Assert.Contains("video editing", handler.RequestBody);
+        Assert.Contains("Model 7", handler.RequestBody);
+        Assert.Contains("\"json_object\"", handler.RequestBody);
+        Assert.Contains("\"thinking\":{\"type\":\"disabled\"}", handler.RequestBody);
+        Assert.Contains("\"max_tokens\":300", handler.RequestBody);
+        Assert.Contains("\"temperature\":0", handler.RequestBody);
+        Assert.DoesNotContain("PRIVATE-SERIAL-123", handler.RequestBody);
+        Assert.Equal("Bearer test-server-key", handler.Authorization);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"unexpected":true}""")]
+    [InlineData(HttpStatusCode.OK, """{"choices":[{"message":{"content":"{\"answer\":\"  \"}"}}]}""")]
+    [InlineData(HttpStatusCode.OK, """{"choices":[{"message":{"content":"not json"}}]}""")]
+    [InlineData(HttpStatusCode.InternalServerError, """{"error":"unavailable"}""")]
+    public async Task ComparisonReturnsNullOnFailureOrBlankAnswer(HttpStatusCode statusCode, string body)
+    {
+        var handler = new CapturingHandler(statusCode, body);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+
+        var answer = await client.AnswerComparisonAsync("which", null, [], CancellationToken.None);
+
+        Assert.Null(answer);
+        Assert.Equal(1, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task ComparisonDoesNotCallDeepSeekWhenApiKeyIsNotConfigured()
+    {
+        var handler = new CapturingHandler();
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: null);
+
+        var answer = await client.AnswerComparisonAsync("which", null, [], CancellationToken.None);
+
+        Assert.Null(answer);
+        Assert.Equal(0, handler.RequestCount);
+    }
+
     private static DeepSeekRecommendationClient CreateClient(HttpClient httpClient, string? apiKey)
     {
         var configuration = new ConfigurationBuilder()

@@ -12,4 +12,10 @@ public interface IRecommendationAiClient
         string? resolution,
         IReadOnlyList<LaptopModel> candidates,
         CancellationToken cancellationToken);
+
+    Task<string?> AnswerComparisonAsync(
+        string question,
+        string? needs,
+        IReadOnlyList<LaptopModel> models,
+        CancellationToken cancellationToken);
 }
