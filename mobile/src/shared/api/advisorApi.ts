@@ -40,3 +40,25 @@ export async function getLaptopRecommendations(
   );
   return response.data;
 }
+
+export type LaptopComparisonRequest = {
+  modelIds: number[];
+  question: string;
+  needs: string | null;
+};
+
+export type LaptopComparisonResponse = {
+  answer: string;
+  usedAi: boolean;
+  models: { modelId: number; brandName: string; modelName: string }[];
+};
+
+export async function compareLaptops(
+  request: LaptopComparisonRequest,
+): Promise<LaptopComparisonResponse> {
+  const response = await apiClient.post<LaptopComparisonResponse>(
+    "/api/advisor/compare",
+    request,
+  );
+  return response.data;
+}

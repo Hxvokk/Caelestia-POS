@@ -22,6 +22,7 @@ import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryAp
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
+import { ComparisonPanel } from "../components/ComparisonPanel";
 import { formatPrice } from "../../sales/utils/formatPrice";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -63,6 +64,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [serviceError, setServiceError] = useState<string | null>(null);
   const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
   const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   // The budget is capped at the price of the most expensive laptop that has stock.
   useEffect(() => {
@@ -105,6 +107,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
 
     setServiceError(null);
     setResult(null);
+    setSelectedIds([]);
     setPhase("loading");
     try {
       setResult(
@@ -185,6 +188,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               </View>
             </View>
             {result.message ? <Text style={styles.muted}>{result.message}</Text> : null}
+            {hasResults ? (
+              <Text style={styles.muted}>
+                Marca con la casilla los modelos que quieras comparar o sobre los que quieras preguntar.
+              </Text>
+            ) : null}
 
             {result.recommendations.map((model) => (
               <Pressable
@@ -217,7 +225,25 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                       <Text style={styles.priceText}>{formatPrice(model.price)}</Text>
                     </View>
                   </View>
-                  <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                  <Pressable
+                    accessibilityLabel={`Seleccionar ${model.brandName} ${model.modelName} para comparar`}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selectedIds.includes(model.modelId) }}
+                    hitSlop={8}
+                    onPress={() =>
+                      setSelectedIds((current) =>
+                        current.includes(model.modelId)
+                          ? current.filter((id) => id !== model.modelId)
+                          : [...current, model.modelId],
+                      )
+                    }
+                  >
+                    <Ionicons
+                      name={selectedIds.includes(model.modelId) ? "checkbox" : "square-outline"}
+                      size={26}
+                      color={selectedIds.includes(model.modelId) ? colors.primary : colors.muted}
+                    />
+                  </Pressable>
                 </View>
                 <SpecLine icon="hardware-chip-outline" text={model.processorOrChip} />
                 <SpecLine
@@ -239,6 +265,13 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                 ))}
               </Pressable>
             ))}
+
+            {selectedIds.length > 0 ? (
+              <ComparisonPanel
+                models={result.recommendations.filter((model) => selectedIds.includes(model.modelId))}
+                needs={needs}
+              />
+            ) : null}
 
             <View style={styles.noteCard}>
               <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
