@@ -85,6 +85,23 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     };
   }, []);
 
+  // Starts a fresh recommendation: clears every field, the result and the selected models.
+  const resetForm = () => {
+    setBudget("");
+    setNeeds("");
+    setSoftware("");
+    setResolution("");
+    setMinimumRam("");
+    setMinimumStorage("");
+    setRequiredGpu("");
+    setShowOptional(false);
+    setErrors({});
+    setServiceError(null);
+    setResult(null);
+    setSelectedIds([]);
+    setPhase("form");
+  };
+
   const submit = async () => {
     const parsedBudget = Number(budget.trim().replace(",", "."));
     const parsedRam = parseOptionalPositiveInteger(minimumRam);
@@ -289,7 +306,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setPhase("form")}
+              onPress={resetForm}
               style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             >
               <Ionicons name="refresh" size={21} color={colors.primary} />
