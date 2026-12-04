@@ -95,7 +95,7 @@ export function UnitsAdminScreen() {
           <AdminSecondaryButton label="Ver todas las unidades" onPress={() => router.replace("/admin/units")} />
         ) : null}
         {created && Number(created) > 0 ? (
-          <Text accessibilityRole="status" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
             Se registraron {created} {Number(created) === 1 ? "unidad" : "unidades"}.
           </Text>
         ) : null}

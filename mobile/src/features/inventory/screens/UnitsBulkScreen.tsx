@@ -52,16 +52,28 @@ export function nextSerials(prefix: string, used: Set<string>, count: number): s
   return result;
 }
 
-function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function FilterChip({
+  label,
+  selected,
+  onPress,
+  compact = false,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  compact?: boolean;
+}) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[styles.chip, compact && styles.chipCompact, selected && styles.chipSelected]}
     >
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text style={[styles.chipText, compact && styles.chipTextCompact, selected && styles.chipTextSelected]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -228,12 +240,17 @@ export function UnitsBulkScreen() {
             <FilterChip key={name} label={name} onPress={() => setBrandFilter(name)} selected={brandFilter === name} />
           ))}
         </ScrollView>
-        <View style={styles.chipRowFixed}>
-          <FilterChip label="Todos" onPress={() => setStockFilter("all")} selected={stockFilter === "all"} />
-          <FilterChip label="Sin stock" onPress={() => setStockFilter("empty")} selected={stockFilter === "empty"} />
-          <FilterChip label="Con stock" onPress={() => setStockFilter("stocked")} selected={stockFilter === "stocked"} />
-          <FilterChip label="Seleccionados" onPress={() => setStockFilter("selected")} selected={stockFilter === "selected"} />
-        </View>
+        <ScrollView
+          horizontal
+          contentContainerStyle={styles.chipRowCompact}
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+        >
+          <FilterChip compact label="Todos" onPress={() => setStockFilter("all")} selected={stockFilter === "all"} />
+          <FilterChip compact label="Sin stock" onPress={() => setStockFilter("empty")} selected={stockFilter === "empty"} />
+          <FilterChip compact label="Con stock" onPress={() => setStockFilter("stocked")} selected={stockFilter === "stocked"} />
+          <FilterChip compact label="Seleccionados" onPress={() => setStockFilter("selected")} selected={stockFilter === "selected"} />
+        </ScrollView>
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
@@ -344,7 +361,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chipRow: { alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
-  chipRowFixed: { flexDirection: "row", flexWrap: "wrap", flexGrow: 0, gap: spacing.sm },
+  chipRowCompact: { alignItems: "center", gap: 6, paddingVertical: 2 },
   chip: {
     minHeight: 36,
     justifyContent: "center",
@@ -352,8 +369,10 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.background,
   },
+  chipCompact: { minHeight: 34, paddingHorizontal: 10 },
   chipSelected: { backgroundColor: colors.primary },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  chipTextCompact: { fontSize: 12 },
   chipTextSelected: { color: colors.onPrimary },
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   empty: { color: colors.muted, fontSize: 14, textAlign: "center", paddingVertical: spacing.lg },
