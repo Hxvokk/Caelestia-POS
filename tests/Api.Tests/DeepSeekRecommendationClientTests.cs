@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Api.Modules.Advisor.Services;
 using Api.Modules.Inventory.Models;
 using Microsoft.Extensions.Configuration;
@@ -116,7 +117,7 @@ public sealed class DeepSeekRecommendationClientTests
             [model],
             CancellationToken.None);
 
-        Assert.Equal("Model 7 es mejor.", answer);
+        Assert.Equal(new ComparisonAiAnswer(true, "Model 7 es mejor."), answer);
         Assert.Contains("which is better", handler.RequestBody);
         Assert.Contains("video editing", handler.RequestBody);
         Assert.Contains("Model 7", handler.RequestBody);
@@ -157,6 +158,80 @@ public sealed class DeepSeekRecommendationClientTests
         Assert.Null(answer);
         Assert.Equal(0, handler.RequestCount);
     }
+
+    [Theory]
+    [InlineData("¿Cuál es mejor?", "Pick ONE model")]
+    [InlineData("Diferencias clave", "do NOT recommend a winner")]
+    [InlineData("¿Cuál rinde más para mi uso?", "best fits customerNeeds")]
+    [InlineData("¿Mejor relación calidad-precio?", "Judge the price against the specifications")]
+    [InlineData("Cuéntame sus ventajas", "Answer exactly the question asked and nothing more")]
+    public async Task ComparisonPayloadCarriesAnswerStyleForEachIntentAndScopeRules(string question, string expectedStyle)
+    {
+        var handler = new CapturingHandler(
+            HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"relevant\":true,\"answer\":\"Ok.\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+
+        await client.AnswerComparisonAsync(question, "edición", [CreateModel()], CancellationToken.None);
+
+        using var body = JsonDocument.Parse(handler.RequestBody);
+        var messages = body.RootElement.GetProperty("messages");
+        var system = messages[0].GetProperty("content").GetString()!;
+        using var user = JsonDocument.Parse(messages[1].GetProperty("content").GetString()!);
+        var style = user.RootElement.GetProperty("answerStyle").GetString()!;
+        Assert.Contains(expectedStyle, style);
+        Assert.Equal(question, user.RootElement.GetProperty("question").GetString());
+        Assert.Equal("edición", user.RootElement.GetProperty("customerNeeds").GetString());
+        Assert.Contains("Answer ONLY what the question asks", system);
+        Assert.Contains("Do NOT repeat a general summary or comparison unless", system);
+        Assert.Contains("never reuse boilerplate", system);
+        Assert.Contains("""{"relevant":false,"answer":""}""", system);
+        Assert.Contains("arithmetic", system);
+        Assert.Contains("Use ONLY the supplied specifications", system);
+        Assert.Contains("answerStyle", system);
+        Assert.Contains("Spanish", system);
+        Assert.Contains("\"temperature\":0", handler.RequestBody);
+        Assert.Contains("\"thinking\":{\"type\":\"disabled\"}", handler.RequestBody);
+    }
+
+    [Fact]
+    public async Task ComparisonMarkedIrrelevantNeverReturnsTheAiText()
+    {
+        var handler = new CapturingHandler(
+            HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"relevant\":false,\"answer\":\"2 + 2 = 4\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+
+        var answer = await client.AnswerComparisonAsync("¿cuánto es 2+2?", null, [CreateModel()], CancellationToken.None);
+
+        Assert.Equal(new ComparisonAiAnswer(false, null), answer);
+    }
+
+    [Fact]
+    public async Task ComparisonMarkedRelevantReturnsTrimmedAnswer()
+    {
+        var handler = new CapturingHandler(
+            HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"relevant\":true,\"answer\":\"  Model 7 rinde más.  \"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+
+        var answer = await client.AnswerComparisonAsync("¿Cuál rinde más?", null, [CreateModel()], CancellationToken.None);
+
+        Assert.Equal(new ComparisonAiAnswer(true, "Model 7 rinde más."), answer);
+    }
+
+    private static LaptopModel CreateModel() => new()
+    {
+        Id = 7,
+        Name = "Model 7",
+        ProcessorOrChip = "CPU model",
+        Price = 20_000m,
+        StorageGb = 512,
+        Brand = new Brand { Name = "Brand" }
+    };
 
     private static DeepSeekRecommendationClient CreateClient(HttpClient httpClient, string? apiKey)
     {

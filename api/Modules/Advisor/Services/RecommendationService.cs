@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using Api.Modules.Advisor.Contracts;
 using Api.Modules.Advisor.Repositories;
@@ -12,6 +11,7 @@ public sealed class RecommendationService(
     IRecommendationAiClient aiClient) : IRecommendationService
 {
     public const decimal FallbackMaximumBudget = 100_000m;
+    public const string OffTopicAnswer = "Solo puedo ayudarte con preguntas sobre las laptops que seleccionaste.";
 
     private static readonly Regex EmailPattern = new(
         @"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}",
@@ -31,6 +31,11 @@ public sealed class RecommendationService(
     private static readonly Regex GpuKeyword = new(
         @"\bgpu\b|graf|juego|video",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex LaptopKeyword = new(
+        @"laptop|equipo|modelo|precio|barat|econom|costo|cuesta|\bram\b|memoria|almacen|disco|\bssd\b|\bgpu\b|graf|" +
+        @"procesador|\bcpu\b|bateria|pantalla|peso|rinde|rendimiento|mejor|diferencia|compar|conviene|recomiend|" +
+        @"juego|video|edici|program|estudi|trabajo|\buso\b|calidad|ventaja|sirve|vale|caracteristic|especific|resumen",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly CultureInfo MexicanCulture = CultureInfo.GetCultureInfo("es-MX");
 
     public async Task<AdvisorCompareResponse> CompareAsync(
@@ -49,7 +54,10 @@ public sealed class RecommendationService(
         var safeQuestion = RemoveContactDetails(request.Question.Trim());
         var safeNeeds = NormalizeOptional(request.Needs) is { } needs ? RemoveContactDetails(needs) : null;
 
-        string? answer = null;
+        var intent = ComparisonIntentClassifier.Classify(safeQuestion);
+        var comparedModels = models
+            .Select(model => new ComparedModelResponse(model.Id, model.Brand.Name, model.Name))
+            .ToArray();
         if (aiClient.IsConfigured)
         {
             var aiAnswer = await aiClient.AnswerComparisonAsync(
@@ -57,27 +65,68 @@ public sealed class RecommendationService(
                 safeNeeds,
                 models,
                 cancellationToken);
-            answer = NormalizeOptional(aiAnswer);
+            if (aiAnswer is { Relevant: false })
+            {
+                return new AdvisorCompareResponse(OffTopicAnswer, true, comparedModels);
+            }
+
+            if (NormalizeOptional(aiAnswer?.Answer) is { } answer)
+            {
+                return new AdvisorCompareResponse(answer, true, comparedModels);
+            }
         }
 
-        var usedAi = answer is not null;
         return new AdvisorCompareResponse(
-            answer ?? AnswerByRules(models, safeQuestion, safeNeeds),
-            usedAi,
-            models.Select(model => new ComparedModelResponse(model.Id, model.Brand.Name, model.Name)).ToArray());
+            AnswerByRules(models, safeQuestion, safeNeeds, intent),
+            false,
+            comparedModels);
     }
 
     private static string AnswerByRules(
         IReadOnlyList<LaptopModel> models,
         string question,
-        string? needs)
+        string? needs,
+        ComparisonIntent intent)
     {
-        if (models.Count == 1)
+        var normalizedQuestion = ComparisonIntentClassifier.Normalize(question);
+        if (!IsAboutLaptops(normalizedQuestion, models))
         {
-            return DescribeSingle(models[0]);
+            return OffTopicAnswer;
         }
 
-        var normalizedQuestion = RemoveDiacritics(question).ToLowerInvariant();
+        if (models.Count == 1)
+        {
+            return intent switch
+            {
+                ComparisonIntent.UseFit => DescribeUseFit(models, needs),
+                ComparisonIntent.Value => DescribeValue(models),
+                _ => DescribeSingle(models[0])
+            };
+        }
+
+        return intent switch
+        {
+            ComparisonIntent.Differences => DescribeDifferences(models),
+            ComparisonIntent.Value => DescribeValue(models),
+            ComparisonIntent.UseFit => DescribeUseFit(models, needs),
+            ComparisonIntent.Best => AnswerSpecificAttribute(models, normalizedQuestion) ?? DescribeBest(models, needs),
+            _ => AnswerSpecificAttribute(models, normalizedQuestion) ?? DescribeSummary(models, needs)
+        };
+    }
+
+    private static bool IsAboutLaptops(string normalizedQuestion, IReadOnlyList<LaptopModel> models) =>
+        LaptopKeyword.IsMatch(normalizedQuestion) ||
+        models.Any(model =>
+            ContainsName(normalizedQuestion, model.Name) || ContainsName(normalizedQuestion, model.Brand.Name));
+
+    private static bool ContainsName(string normalizedQuestion, string? name)
+    {
+        var normalizedName = ComparisonIntentClassifier.Normalize(name ?? string.Empty).Trim();
+        return normalizedName.Length >= 2 && normalizedQuestion.Contains(normalizedName, StringComparison.Ordinal);
+    }
+
+    private static string? AnswerSpecificAttribute(IReadOnlyList<LaptopModel> models, string normalizedQuestion)
+    {
         if (PriceKeyword.IsMatch(normalizedQuestion))
         {
             var cheapest = models.OrderBy(model => model.Price).ThenBy(model => model.Id).First();
@@ -110,22 +159,15 @@ public sealed class RecommendationService(
                 return "El catálogo no tiene datos suficientes de GPU para compararlos.";
             }
 
-            var best = models
-                .OrderByDescending(model => model.GpuVramGb ?? 0)
-                .ThenByDescending(GpuLevelRank)
-                .ThenBy(model => model.Price)
-                .ThenBy(model => model.Id)
-                .First();
-            var detail = best.Gpu
-                ?? (best.GpuLevel is null ? "GPU sin nombre registrado" : $"GPU de nivel {best.GpuLevel}");
-            if (best.GpuVramGb is { } vram)
-            {
-                detail += $" de {vram.ToString("0.##", CultureInfo.InvariantCulture)} GB";
-            }
-
-            return $"El que tiene mejor GPU es {DisplayName(best)} con {detail}.";
+            var best = BestGpu(models);
+            return $"El que tiene mejor GPU es {DisplayName(best)} con {GpuDetail(best)}.";
         }
 
+        return null;
+    }
+
+    private static string DescribeSummary(IReadOnlyList<LaptopModel> models, string? needs)
+    {
         var cheapestModel = models.OrderBy(model => model.Price).ThenBy(model => model.Id).First();
         var sentences = new List<string>
         {
@@ -146,6 +188,147 @@ public sealed class RecommendationService(
         }
 
         return string.Join(" ", sentences);
+    }
+
+    private static string DescribeBest(IReadOnlyList<LaptopModel> models, string? needs)
+    {
+        var winner = needs is not null ? RankByRules(models, needs, null)[0] : BestValue(models);
+        var reason = needs is not null
+            ? $"es el que mejor se ajusta a lo que necesitas, con {MemoryText(winner)} y {GpuText(winner)}"
+            : $"da más memoria y almacenamiento por su precio ({MemoryText(winner)} y {winner.StorageGb} GB " +
+              $"por {FormatPrice(winner.Price)})";
+        return $"Te recomiendo {DisplayName(winner)}: {reason}. {TradeOff(winner, models)}";
+    }
+
+    private static string TradeOff(LaptopModel winner, IReadOnlyList<LaptopModel> models)
+    {
+        var others = models.Where(model => model.Id != winner.Id).ToArray();
+        var cheaper = others.Where(model => model.Price < winner.Price).OrderBy(model => model.Price).FirstOrDefault();
+        if (cheaper is not null)
+        {
+            return $"Como contra, cuesta {FormatPrice(winner.Price - cheaper.Price)} más que {DisplayName(cheaper)}.";
+        }
+
+        var moreMemory = others.Where(model => (MemoryGb(model) ?? 0) > (MemoryGb(winner) ?? 0))
+            .OrderByDescending(model => MemoryGb(model)).FirstOrDefault();
+        if (moreMemory is not null)
+        {
+            return $"Como contra, {DisplayName(moreMemory)} tiene más memoria ({MemoryGb(moreMemory)} GB).";
+        }
+
+        var moreStorage = others.Where(model => model.StorageGb > winner.StorageGb)
+            .OrderByDescending(model => model.StorageGb).FirstOrDefault();
+        if (moreStorage is not null)
+        {
+            return $"Como contra, {DisplayName(moreStorage)} tiene más almacenamiento ({moreStorage.StorageGb} GB).";
+        }
+
+        var betterGpu = others.FirstOrDefault(model => BestGpu([winner, model]).Id == model.Id &&
+            ((model.GpuVramGb ?? 0) > (winner.GpuVramGb ?? 0) || GpuLevelRank(model) > GpuLevelRank(winner)));
+        if (betterGpu is not null)
+        {
+            return $"Como contra, {DisplayName(betterGpu)} tiene mejor GPU ({GpuDetail(betterGpu)}).";
+        }
+
+        return "Como contra, el catálogo no muestra otra ventaja clara frente a los demás.";
+    }
+
+    private static string DescribeDifferences(IReadOnlyList<LaptopModel> models)
+    {
+        var byPrice = models.OrderBy(model => model.Price).ThenBy(model => model.Id).ToArray();
+        var sentences = new List<string>
+        {
+            $"Precio: {DisplayName(byPrice[0])} cuesta {FormatPrice(byPrice[0].Price)} y " +
+            $"{DisplayName(byPrice[^1])} {FormatPrice(byPrice[^1].Price)}."
+        };
+
+        if (models.All(model => MemoryGb(model) is null))
+        {
+            sentences.Add("Memoria: el catálogo no la tiene registrada.");
+        }
+        else
+        {
+            sentences.Add("Memoria: " + string.Join(", ", models.Select(model =>
+                $"{DisplayName(model)} {(MemoryGb(model) is { } memory ? $"{memory} GB" : "sin dato")}")) + ".");
+        }
+
+        sentences.Add("Almacenamiento y GPU: " + string.Join("; ", models.Select(model =>
+            $"{DisplayName(model)} {model.StorageGb} GB con {GpuText(model)}")) + ".");
+        return string.Join(" ", sentences);
+    }
+
+    private static string DescribeUseFit(IReadOnlyList<LaptopModel> models, string? needs)
+    {
+        if (needs is null)
+        {
+            var mostCapable = models
+                .OrderByDescending(model => MemoryGb(model) ?? 0)
+                .ThenByDescending(model => model.GpuVramGb ?? 0)
+                .ThenByDescending(model => model.StorageGb)
+                .ThenBy(model => model.Price)
+                .ThenBy(model => model.Id)
+                .First();
+            return $"No me dijiste para qué la usarás; por especificaciones, {DisplayName(mostCapable)} es el más " +
+                $"capaz con {SpecsText(mostCapable)}.";
+        }
+
+        var winner = RankByRules(models, needs, null)[0];
+        return models.Count == 1
+            ? $"Para el uso que describiste, {DisplayName(winner)} cuenta con {SpecsText(winner)}."
+            : $"Para el uso que describiste encaja mejor {DisplayName(winner)}: tiene {SpecsText(winner)}.";
+    }
+
+    private static string DescribeValue(IReadOnlyList<LaptopModel> models)
+    {
+        var best = BestValue(models);
+        var figures = $"{MemoryText(best)} y {best.StorageGb} GB de almacenamiento por {FormatPrice(best.Price)}, " +
+            $"unos {FormatScore(ValueScore(best))} puntos por cada {FormatPrice(10_000m)}";
+        if (models.Count == 1)
+        {
+            return $"{DisplayName(best)} ofrece {figures} (memoria en GB más almacenamiento en GB entre 100).";
+        }
+
+        var runnerUp = models.Where(model => model.Id != best.Id)
+            .OrderByDescending(ValueScore).ThenBy(model => model.Id).First();
+        return $"La mejor relación calidad-precio es {DisplayName(best)}: {figures}. " +
+            $"Le sigue {DisplayName(runnerUp)} con {FormatScore(ValueScore(runnerUp))} puntos.";
+    }
+
+    private static LaptopModel BestValue(IReadOnlyList<LaptopModel> models) =>
+        models.OrderByDescending(ValueScore).ThenBy(model => model.Price).ThenBy(model => model.Id).First();
+
+    private static decimal ValueScore(LaptopModel model) =>
+        ((MemoryGb(model) ?? 0) + (model.StorageGb / 100m)) / (Math.Max(model.Price, 1m) / 10_000m);
+
+    private static string FormatScore(decimal score) => score.ToString("0.#", MexicanCulture);
+
+    private static string MemoryText(LaptopModel model) =>
+        MemoryGb(model) is { } memory ? $"{memory} GB de memoria" : "memoria sin dato";
+
+    private static string GpuText(LaptopModel model) =>
+        model.Gpu is null ? "GPU no especificada" : $"GPU {model.Gpu}";
+
+    private static string SpecsText(LaptopModel model) =>
+        $"procesador {model.ProcessorOrChip}, {MemoryText(model)}, {model.StorageGb} GB de almacenamiento y {GpuText(model)}";
+
+    private static LaptopModel BestGpu(IReadOnlyList<LaptopModel> models) =>
+        models
+            .OrderByDescending(model => model.GpuVramGb ?? 0)
+            .ThenByDescending(GpuLevelRank)
+            .ThenBy(model => model.Price)
+            .ThenBy(model => model.Id)
+            .First();
+
+    private static string GpuDetail(LaptopModel model)
+    {
+        var detail = model.Gpu
+            ?? (model.GpuLevel is null ? "GPU sin nombre registrado" : $"GPU de nivel {model.GpuLevel}");
+        if (model.GpuVramGb is { } vram)
+        {
+            detail += $" de {vram.ToString("0.##", CultureInfo.InvariantCulture)} GB";
+        }
+
+        return detail;
     }
 
     private static string DescribeSingle(LaptopModel model)
@@ -196,20 +379,6 @@ public sealed class RecommendationService(
     };
 
     private static string FormatPrice(decimal price) => price.ToString("C0", MexicanCulture);
-
-    private static string RemoveDiacritics(string value)
-    {
-        var builder = new StringBuilder(value.Length);
-        foreach (var character in value.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-            {
-                builder.Append(character);
-            }
-        }
-
-        return builder.ToString().Normalize(NormalizationForm.FormC);
-    }
 
     public async Task<LaptopRecommendationResponse> RecommendAsync(
         LaptopRecommendationRequest request,

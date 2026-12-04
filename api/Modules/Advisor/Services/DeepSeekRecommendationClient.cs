@@ -76,7 +76,7 @@ public sealed class DeepSeekRecommendationClient(
             cancellationToken);
     }
 
-    public async Task<string?> AnswerComparisonAsync(
+    public async Task<ComparisonAiAnswer?> AnswerComparisonAsync(
         string question,
         string? needs,
         IReadOnlyList<LaptopModel> models,
@@ -96,12 +96,14 @@ public sealed class DeepSeekRecommendationClient(
                 {
                     role = "system",
                     content = """
-                        You compare laptops for a store seller. Answer the user's question in Spanish.
-                        Be brief: at most 3 short sentences and about 60 words, plain text without markdown or lists.
-                        Use ONLY the supplied specifications. Never invent specifications or mention models outside the supplied list.
-                        When the user asks which one is better, name the recommended model from the list.
+                        You help a store seller with questions about the laptops supplied in the user message. Write the answer in Spanish.
+                        Answer ONLY what the question asks. Do NOT repeat a general summary or comparison unless the question asks for it, and never reuse boilerplate from earlier answers.
+                        Follow the answerStyle instruction from the user message exactly.
+                        If the question is not about the supplied laptops, laptops in general, or buying advice for them (for example arithmetic, trivia, chit-chat, other products, or code), return {"relevant":false,"answer":""}.
+                        Use ONLY the supplied specifications. Never invent specifications. Mention model names only from the supplied list.
                         If the supplied data is not enough to answer, say so clearly.
-                        Return JSON only with the shape {"answer":"..."}.
+                        Keep the answer under 60 words, plain text without markdown or lists.
+                        Return JSON only with the shape {"relevant":true,"answer":"..."}.
                         """
                 },
                 new
@@ -110,6 +112,7 @@ public sealed class DeepSeekRecommendationClient(
                     content = JsonSerializer.Serialize(new
                     {
                         question,
+                        answerStyle = AnswerStyleFor(ComparisonIntentClassifier.Classify(question)),
                         customerNeeds = needs,
                         models = models.Select(ToSpecifications)
                     })
@@ -122,14 +125,38 @@ public sealed class DeepSeekRecommendationClient(
             thinking = new { type = "disabled" }
         };
 
-        return await SendAsync(
-            payload,
-            "comparison",
-            content => JsonSerializer.Deserialize<ComparisonResponse>(content, ResponseJsonOptions)?.Answer is
-                { } answer && !string.IsNullOrWhiteSpace(answer)
-                ? answer.Trim()
-                : null,
-            cancellationToken);
+        return await SendAsync(payload, "comparison", ParseComparison, cancellationToken);
+    }
+
+    private static string AnswerStyleFor(ComparisonIntent intent) => intent switch
+    {
+        ComparisonIntent.Best =>
+            "Pick ONE model, give the main reason and one trade-off, in 2 sentences.",
+        ComparisonIntent.Differences =>
+            "Give the 3 most important differences as short phrases; do NOT recommend a winner.",
+        ComparisonIntent.UseFit =>
+            "Say which model best fits customerNeeds and why, citing the relevant specifications.",
+        ComparisonIntent.Value =>
+            "Judge the price against the specifications and name the best value.",
+        _ => "Answer exactly the question asked and nothing more."
+    };
+
+    private static ComparisonAiAnswer? ParseComparison(string content)
+    {
+        var response = JsonSerializer.Deserialize<ComparisonResponse>(content, ResponseJsonOptions);
+        if (response is null)
+        {
+            return null;
+        }
+
+        if (response.Relevant == false)
+        {
+            return new ComparisonAiAnswer(false, null);
+        }
+
+        return string.IsNullOrWhiteSpace(response.Answer)
+            ? null
+            : new ComparisonAiAnswer(true, response.Answer.Trim());
     }
 
     private static object ToSpecifications(LaptopModel model) => new
@@ -217,5 +244,5 @@ public sealed class DeepSeekRecommendationClient(
 
     private sealed record RankResponse(long[]? ModelIds);
 
-    private sealed record ComparisonResponse(string? Answer);
+    private sealed record ComparisonResponse(bool? Relevant, string? Answer);
 }

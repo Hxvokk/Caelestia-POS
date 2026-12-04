@@ -163,11 +163,11 @@ public sealed class RecommendationServiceTests
             return Task.FromResult(rankedIds);
         }
 
-        public Task<string?> AnswerComparisonAsync(
+        public Task<ComparisonAiAnswer?> AnswerComparisonAsync(
             string question,
             string? needs,
             IReadOnlyList<LaptopModel> models,
             CancellationToken cancellationToken) =>
-            Task.FromResult<string?>(null);
+            Task.FromResult<ComparisonAiAnswer?>(null);
     }
 }

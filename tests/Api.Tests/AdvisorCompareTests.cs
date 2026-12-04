@@ -186,7 +186,7 @@ public sealed class AdvisorCompareTests
             new AdvisorCompareRequest
             {
                 ModelIds = [1, 2, 3],
-                Question = "Diferencias clave",
+                Question = "Dame un resumen de estos modelos",
                 Needs = "edición con RTX 4060"
             },
             CancellationToken.None);
@@ -418,7 +418,7 @@ public sealed class AdvisorCompareTests
             CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<long>?>(null);
 
-        public Task<string?> AnswerComparisonAsync(
+        public Task<ComparisonAiAnswer?> AnswerComparisonAsync(
             string question,
             string? needs,
             IReadOnlyList<LaptopModel> models,
@@ -428,7 +428,7 @@ public sealed class AdvisorCompareTests
             LastQuestion = question;
             LastNeeds = needs;
             LastModels = models;
-            return Task.FromResult(answer);
+            return Task.FromResult(answer is null ? null : new ComparisonAiAnswer(true, answer));
         }
     }
 }

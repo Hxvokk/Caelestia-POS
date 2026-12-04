@@ -13,7 +13,7 @@ public interface IRecommendationAiClient
         IReadOnlyList<LaptopModel> candidates,
         CancellationToken cancellationToken);
 
-    Task<string?> AnswerComparisonAsync(
+    Task<ComparisonAiAnswer?> AnswerComparisonAsync(
         string question,
         string? needs,
         IReadOnlyList<LaptopModel> models,
