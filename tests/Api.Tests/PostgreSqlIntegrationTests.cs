@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Api.Data;
+using Api.Modules.Advisor.Repositories;
 using Api.Modules.Inventory.Contracts;
 using Api.Modules.Inventory.Models;
 using Api.Modules.Inventory.Repositories;
@@ -139,6 +140,112 @@ public sealed class PostgreSqlIntegrationTests : IAsyncLifetime
         Assert.True(
             stopwatch.Elapsed < TimeSpan.FromSeconds(3),
             $"Listing 500 isolated test units took {stopwatch.Elapsed.TotalMilliseconds:F0} ms.");
+    }
+
+    [PostgreSqlIntegrationFact]
+    public async Task BatchCreationGeneratesUniqueSerialsAndContinuesTheSequence()
+    {
+        await using var seedContext = new AppDbContext(_options);
+        var brand = new Brand { Name = "Batch Fixture" };
+        var first = new LaptopModel { Brand = brand, Name = "Batch One", Sku = "B1", ProcessorOrChip = "Synthetic", StorageGb = 256, StorageType = "SSD", Price = 9_000m };
+        var second = new LaptopModel { Brand = brand, Name = "Batch Two", Sku = "B2", ProcessorOrChip = "Synthetic", StorageGb = 256, StorageType = "SSD", Price = 9_500m };
+        seedContext.LaptopModels.AddRange(first, second);
+        await seedContext.SaveChangesAsync();
+
+        async Task<(UnitBatchResult Result, UnitBatchResponse? Response)> RunAsync(params (long ModelId, int Quantity)[] items)
+        {
+            await using var dbContext = new AppDbContext(_options);
+            var service = new LaptopUnitService(new LaptopUnitRepository(dbContext));
+            return await service.CreateBatchAsync(
+                new CreateUnitBatchRequest { Items = items.Select(i => new CreateUnitBatchItem { ModelId = i.ModelId, Quantity = i.Quantity }).ToList() },
+                CancellationToken.None);
+        }
+
+        var firstRun = await RunAsync((first.Id, 3), (second.Id, 2));
+        Assert.Equal(UnitBatchResult.Success, firstRun.Result);
+        Assert.Equal(5, firstRun.Response!.Total);
+
+        var secondRun = await RunAsync((first.Id, 2));
+        Assert.Equal(UnitBatchResult.Success, secondRun.Result);
+
+        await using var verification = new AppDbContext(_options);
+        var serials = await verification.LaptopUnits
+            .Where(unit => unit.LaptopModelId == first.Id || unit.LaptopModelId == second.Id)
+            .Select(unit => unit.SerialNumber)
+            .ToListAsync();
+        Assert.Equal(7, serials.Count);
+        Assert.Equal(serials.Count, serials.Distinct().Count());
+        Assert.Equal(5, serials.Count(serial => serial.Contains("B1")));
+        Assert.Contains(serials, serial => serial.EndsWith("-005"));
+    }
+
+    [PostgreSqlIntegrationFact]
+    public async Task BatchWithAnUnknownModelPersistsNothing()
+    {
+        await using var dbContext = new AppDbContext(_options);
+        var modelId = await dbContext.LaptopModels.Select(model => model.Id).FirstAsync();
+        var before = await dbContext.LaptopUnits.LongCountAsync();
+        var service = new LaptopUnitService(new LaptopUnitRepository(dbContext));
+
+        var (result, _) = await service.CreateBatchAsync(
+            new CreateUnitBatchRequest
+            {
+                Items =
+                [
+                    new CreateUnitBatchItem { ModelId = modelId, Quantity = 2 },
+                    new CreateUnitBatchItem { ModelId = 999_999, Quantity = 1 }
+                ]
+            },
+            CancellationToken.None);
+
+        Assert.Equal(UnitBatchResult.ModelNotFound, result);
+        await using var verification = new AppDbContext(_options);
+        Assert.Equal(before, await verification.LaptopUnits.LongCountAsync());
+    }
+
+    [PostgreSqlIntegrationFact]
+    public async Task ExactModelDuplicateDetectionIgnoresCaseAndSpacesAndHonorsTheExclusion()
+    {
+        await using var dbContext = new AppDbContext(_options);
+        var existing = await dbContext.LaptopModels.SingleAsync(model => model.Name == "Temporary Integration Fixture");
+        var repository = new LaptopModelRepository(dbContext);
+
+        LaptopModel Candidate(int? ramGb = null) => new()
+        {
+            BrandId = existing.BrandId,
+            Name = "  temporary integration FIXTURE ",
+            ProcessorOrChip = " SYNTHETIC TEST cpu",
+            StorageGb = 512,
+            StorageType = "ssd ",
+            RamGb = ramGb
+        };
+
+        Assert.True(await repository.ExactModelExistsAsync(Candidate(), null, CancellationToken.None));
+        Assert.False(await repository.ExactModelExistsAsync(Candidate(), existing.Id, CancellationToken.None));
+        Assert.False(await repository.ExactModelExistsAsync(Candidate(ramGb: 16), null, CancellationToken.None));
+    }
+
+    [PostgreSqlIntegrationFact]
+    public async Task MaximumAvailablePriceIgnoresModelsWithoutAvailableUnits()
+    {
+        await using var dbContext = new AppDbContext(_options);
+        var brandId = await dbContext.Brands.Select(brand => brand.Id).FirstAsync();
+        var soldOut = new LaptopModel { BrandId = brandId, Name = "Sold Out Premium", ProcessorOrChip = "Synthetic", StorageGb = 1024, StorageType = "SSD", Price = 90_000m };
+        soldOut.Units.Add(new LaptopUnit { SerialNumber = "SOLD-OUT-001", Status = "vendida" });
+        var noUnits = new LaptopModel { BrandId = brandId, Name = "No Units Premium", ProcessorOrChip = "Synthetic", StorageGb = 1024, StorageType = "SSD", Price = 95_000m };
+        dbContext.LaptopModels.AddRange(soldOut, noUnits);
+        await dbContext.SaveChangesAsync();
+
+        var repository = new AdvisorRepository(dbContext);
+        Assert.Equal(12_000m, await repository.GetMaximumAvailablePriceAsync(CancellationToken.None));
+
+        dbContext.LaptopModels.Add(new LaptopModel
+        {
+            BrandId = brandId, Name = "Available Premium", ProcessorOrChip = "Synthetic", StorageGb = 1024, StorageType = "SSD", Price = 30_000m,
+            Units = [new LaptopUnit { SerialNumber = "AVAILABLE-001", Status = "disponible" }]
+        });
+        await dbContext.SaveChangesAsync();
+        Assert.Equal(30_000m, await repository.GetMaximumAvailablePriceAsync(CancellationToken.None));
     }
 }
 

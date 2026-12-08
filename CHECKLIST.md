@@ -14,7 +14,6 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 
 ## Pendiente para el cierre
 
-- Pruebas contra PostgreSQL real de lo que solo se probó con fakes: alta por lote, detección de duplicados y consulta del precio máximo del asesor.
 - Medición de extremo a extremo con 500 unidades desde Expo Go/API/Supabase (la consulta de backend en PostgreSQL temporal ya cumple menos de 3 s).
 - Revisión final de seguridad, configuración, datos enviados a DeepSeek y errores visibles.
 - Fusionar la cadena de PR #3 a #8 en orden.
@@ -110,8 +109,8 @@ Registrada el 8-12-2026:
 - [x] `dotnet test tests/Api.Tests/Api.Tests.csproj` — 193 aprobadas, 2 de PostgreSQL optativas omitidas.
 - [x] `npx tsc --noEmit` y `npx expo lint` en `mobile/` — sin errores ni advertencias.
 - [x] Pruebas manuales en Expo Go: venta completa, historial por rol, asesor con DeepSeek real y comparación, cambio de contraseña con cierre de sesión, logos de marcas, duplicados exactos, alta por lote.
-- [ ] Repetir las pruebas PostgreSQL optativas (últimas ejecutadas en noviembre de 2026; requieren Docker/OrbStack).
+- [x] Pruebas PostgreSQL optativas (`CAELESTIA_RUN_POSTGRES_TESTS=1`, requieren Docker/OrbStack): 6 aprobadas el 8-12-2026 — venta concurrente, 500 unidades, alta por lote (series únicas y continuación), lote con modelo inexistente sin persistir nada, detección de duplicados exactos y precio máximo del asesor.
 
 ## Próximo paso
 
-Pruebas contra PostgreSQL real del alta por lote y duplicados, revisar el dashboard con datos reales, ronda manual consolidada con evidencias y medición con 500 unidades.
+Revisar el dashboard con datos reales, ronda manual consolidada con evidencias y medición con 500 unidades.
