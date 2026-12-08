@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,7 +18,9 @@ import {
   getLaptopRecommendations,
   type LaptopRecommendationResponse,
 } from "../../../shared/api/advisorApi";
-import { colors, spacing } from "../../../shared/config/theme";
+import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../../sales/utils/formatPrice";
 
@@ -25,6 +28,7 @@ type IconName = React.ComponentProps<typeof Ionicons>["name"];
 type Phase = "form" | "loading" | "results" | "error";
 
 const NEEDS_LIMIT = 1000;
+const DEFAULT_BUDGET_CAP = 100000;
 
 function parseOptionalPositiveInteger(value: string): number | null | undefined {
   if (!value.trim()) return null;
@@ -34,6 +38,8 @@ function parseOptionalPositiveInteger(value: string): number | null | undefined 
 }
 
 export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } = {}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>("form");
   const [budget, setBudget] = useState("");
@@ -47,6 +53,27 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [result, setResult] = useState<LaptopRecommendationResponse | null>(null);
   const [errors, setErrors] = useState<{ budget?: string; needs?: string; optional?: string }>({});
   const [serviceError, setServiceError] = useState<string | null>(null);
+  const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
+  const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
+
+  // The budget is capped at the price of the most expensive laptop that has stock.
+  useEffect(() => {
+    let active = true;
+    Promise.all([getLaptopModels(), getLaptopUnits({ status: "disponible" })])
+      .then(([models, units]) => {
+        if (!active) return;
+        setModelImages(
+          new Map(models.flatMap((model) => (model.imageUrl ? [[model.id, model.imageUrl] as const] : []))),
+        );
+        const stocked = new Set(units.map((unit) => unit.modelId));
+        const prices = models.filter((model) => stocked.has(model.id)).map((model) => model.price);
+        if (prices.length > 0) setBudgetCap(Math.ceil(Math.max(...prices)));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submit = async () => {
     const parsedBudget = Number(budget.trim().replace(",", "."));
@@ -55,6 +82,8 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     const nextErrors: typeof errors = {};
     if (!budget.trim() || !Number.isFinite(parsedBudget) || parsedBudget <= 0) {
       nextErrors.budget = "Ingresa un presupuesto válido.";
+    } else if (parsedBudget > budgetCap) {
+      nextErrors.budget = `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`;
     }
     if (!needs.trim()) {
       nextErrors.needs = "Describe brevemente lo que necesita el cliente.";
@@ -99,7 +128,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           <View style={[styles.stateIcon, styles.stateIconError]}>
             <Ionicons name="laptop-outline" size={58} color={colors.danger} />
             <View style={styles.errorBadge}>
-              <Ionicons name="alert" size={16} color={colors.surface} />
+              <Ionicons name="alert" size={16} color={colors.onPrimary} />
             </View>
           </View>
           <Text style={styles.stateTitle}>Servicio no disponible</Text>
@@ -112,7 +141,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             onPress={() => void submit()}
             style={({ pressed }) => [styles.primaryButton, styles.stateButton, pressed && styles.pressed]}
           >
-            <Ionicons name="refresh" size={21} color={colors.surface} />
+            <Ionicons name="refresh" size={21} color={colors.onPrimary} />
             <Text style={styles.primaryButtonText}>Reintentar</Text>
           </Pressable>
           <Pressable
@@ -134,7 +163,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <View style={styles.resultsHeader}>
               <View style={styles.checkBadge}>
-                <Ionicons name={hasResults ? "checkmark" : "search"} size={20} color={colors.surface} />
+                <Ionicons name={hasResults ? "checkmark" : "search"} size={20} color={colors.onPrimary} />
               </View>
               <View style={styles.resultsCopy}>
                 <Text style={styles.sectionTitle}>
@@ -160,7 +189,16 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               >
                 <View style={styles.modelTop}>
                   <View style={styles.modelImage}>
-                    <Ionicons name="laptop-outline" size={32} color={colors.muted} />
+                    {modelImages.get(model.modelId) ? (
+                      <Image
+                        accessibilityLabel={`Imagen de ${model.brandName} ${model.modelName}`}
+                        resizeMode="contain"
+                        source={{ uri: modelImages.get(model.modelId) }}
+                        style={styles.modelPhoto}
+                      />
+                    ) : (
+                      <Ionicons name="laptop-outline" size={32} color={colors.muted} />
+                    )}
                   </View>
                   <View style={styles.modelInfo}>
                     <Text style={styles.modelBrand}>{model.brandName}</Text>
@@ -224,18 +262,15 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     return (
       <>
         <ScrollView
+          bounces={false}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          overScrollMode="never"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.heroIcon}>
-            <Ionicons name="laptop-outline" size={46} color={colors.primary} />
-            <Ionicons name="sparkles" size={20} color={colors.accent} style={styles.sparkle} />
-          </View>
-          <Text style={styles.title}>Asesor de laptops</Text>
           <Text style={styles.subtitle}>
-            Cuéntanos el presupuesto y lo que necesita el cliente. Te recomendaremos modelos
-            disponibles que se adapten.
+            Cuéntanos el presupuesto y lo que necesita el cliente para recomendarte modelos
+            disponibles.
           </Text>
 
           <FieldLabel icon="cash-outline" required text="Presupuesto máximo (MXN)" />
@@ -244,6 +279,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             <TextInput
               accessibilityLabel="Presupuesto máximo en pesos mexicanos"
               keyboardType="decimal-pad"
+              maxLength={9}
               onChangeText={(value) => {
                 setBudget(value);
                 setErrors((current) => ({ ...current, budget: undefined }));
@@ -264,7 +300,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               </Pressable>
             ) : null}
           </View>
-          {errors.budget ? <FieldError text={errors.budget} /> : null}
+          {errors.budget ? (
+            <FieldError text={errors.budget} />
+          ) : (
+            <Text style={styles.counter}>Máximo permitido: {formatPrice(budgetCap)}</Text>
+          )}
 
           <FieldLabel icon="laptop-outline" required text="Necesidades de uso" />
           <TextInput
@@ -329,6 +369,8 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             </View>
           ) : null}
 
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
           <View style={styles.privacyRow}>
             <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
             <Text style={styles.privacyNote}>
@@ -336,14 +378,12 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               especificaciones; nunca números de serie ni datos de cuenta.
             </Text>
           </View>
-        </ScrollView>
-        <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
           <Pressable
             accessibilityRole="button"
             onPress={() => void submit()}
             style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
           >
-            <Ionicons name="color-wand-outline" size={22} color={colors.surface} />
+            <Ionicons name="color-wand-outline" size={22} color={colors.onPrimary} />
             <Text style={styles.primaryButtonText}>Solicitar recomendaciones</Text>
           </Pressable>
         </View>
@@ -364,6 +404,8 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
 }
 
 function FieldLabel({ icon, text, required = false }: { icon: IconName; text: string; required?: boolean }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fieldLabelRow}>
       <Ionicons name={icon} size={22} color={colors.text} />
@@ -376,6 +418,8 @@ function FieldLabel({ icon, text, required = false }: { icon: IconName; text: st
 }
 
 function FieldError({ text }: { text: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.errorRow}>
       <Ionicons name="alert-circle" size={18} color={colors.danger} />
@@ -399,6 +443,8 @@ function LabeledInput({
   placeholder: string;
   keyboardType?: "number-pad";
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.labeledInput}>
       <Text style={styles.smallLabel}>{label}</Text>
@@ -416,6 +462,8 @@ function LabeledInput({
 }
 
 function SpecLine({ icon, text }: { icon: IconName; text: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.specLine}>
       <Ionicons name={icon} size={15} color={colors.muted} />
@@ -425,6 +473,8 @@ function SpecLine({ icon, text }: { icon: IconName; text: string }) {
 }
 
 function LoadingState() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -458,7 +508,7 @@ function LoadingState() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -505,7 +555,7 @@ const styles = StyleSheet.create({
   inputBoxError: { borderColor: colors.danger },
   currency: { color: colors.text, fontSize: 18, fontWeight: "800" },
   input: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 15 },
-  multiline: { minHeight: 96, paddingTop: spacing.sm, textAlignVertical: "top" },
+  multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: "top" },
   counter: { alignSelf: "flex-end", color: colors.muted, fontSize: 12 },
   errorRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   errorText: { flex: 1, color: colors.danger, fontSize: 13 },
@@ -541,8 +591,8 @@ const styles = StyleSheet.create({
   },
   numericRow: { flexDirection: "row", gap: spacing.sm },
   numericField: { flex: 1 },
-  privacyRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginTop: spacing.xs },
-  privacyNote: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
+  privacyRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginBottom: spacing.sm },
+  privacyNote: { flex: 1, color: colors.muted, fontSize: 11, lineHeight: 15 },
   footer: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
@@ -559,7 +609,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
   },
-  primaryButtonText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {
     minHeight: 52,
     flexDirection: "row",
@@ -597,9 +647,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   modelTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  modelPhoto: { width: "100%", height: "100%" },
   modelImage: {
     width: 72,
     height: 72,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

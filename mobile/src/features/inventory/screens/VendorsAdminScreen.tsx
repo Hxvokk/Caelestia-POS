@@ -1,31 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Text } from "react-native";
+import { useCallback, useState } from "react";
+import { Switch, Text } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
-import {
-  createVendor,
-  getVendors,
-  setVendorActive,
-} from "../../../shared/api/usersApi";
+import { getVendors, setVendorActive } from "../../../shared/api/usersApi";
 import type { VendorAccount } from "../../../shared/api/types";
-import { colors } from "../../../shared/config/theme";
+import { useColors } from "../../../shared/config/ThemeProvider";
 import {
-  AdminCard,
-  AdminField,
+  AdminChip,
+  AdminConfirmModal,
   AdminGuard,
-  AdminHelperText,
+  AdminListHeader,
+  AdminListRow,
+  AdminLoading,
   AdminPage,
   AdminPrimaryButton,
+  AdminState,
 } from "../components/AdminAccess";
 
 export function VendorsAdminScreen() {
+  const colors = useColors();
+  const { created } = useLocalSearchParams<{ created?: string }>();
   const [vendors, setVendors] = useState<VendorAccount[]>([]);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [pending, setPending] = useState<VendorAccount | null>(null);
+  const [isChanging, setIsChanging] = useState(false);
 
   const loadVendors = useCallback(async () => {
     setIsLoading(true);
@@ -36,143 +36,127 @@ export function VendorsAdminScreen() {
       setError(getApiErrorMessage(loadError));
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, []);
 
-  useEffect(() => {
-    void Promise.resolve().then(loadVendors);
-  }, [loadVendors]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadVendors();
+    }, [loadVendors]),
+  );
 
-  const addVendor = async () => {
-    const normalizedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedName) {
-      setError("Escribe el nombre del vendedor.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setError("Escribe un correo válido.");
-      return;
-    }
-    if (password.length < 8 || password.length > 128) {
-      setError("La contraseña inicial debe tener entre 8 y 128 caracteres.");
-      return;
-    }
-
-    setIsSaving(true);
+  const confirmChange = async () => {
+    if (!pending) return;
+    setIsChanging(true);
     setError(null);
-    setNotice(null);
     try {
-      await createVendor({
-        name: normalizedName,
-        email: normalizedEmail,
-        password,
-      });
-      setName("");
-      setEmail("");
-      setPassword("");
-      setNotice("Cuenta creada. Comparte la contraseña inicial por un canal seguro.");
+      await setVendorActive(pending.id, !pending.isActive);
+      setPending(null);
       await loadVendors();
-    } catch (createError) {
-      setError(getApiErrorMessage(createError));
+    } catch (statusError) {
+      setPending(null);
+      setError(getApiErrorMessage(statusError));
     } finally {
-      setIsSaving(false);
+      setIsChanging(false);
     }
   };
 
-  const confirmStatusChange = (vendor: VendorAccount) => {
-    const nextIsActive = !vendor.isActive;
-    Alert.alert(
-      nextIsActive ? "Activar vendedor" : "Desactivar vendedor",
-      nextIsActive
-        ? `¿Permitir nuevamente el acceso de ${vendor.name}?`
-        : `¿Bloquear el acceso de ${vendor.name}? Sus ventas históricas se conservarán.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: nextIsActive ? "Activar" : "Desactivar",
-          style: nextIsActive ? "default" : "destructive",
-          onPress: () => {
-            setError(null);
-            void setVendorActive(vendor.id, nextIsActive)
-              .then(loadVendors)
-              .catch((statusError: unknown) => setError(getApiErrorMessage(statusError)));
-          },
-        },
-      ],
+  const openNew = () => router.push("/admin/users/new");
+  const nextIsActive = pending ? !pending.isActive : false;
+
+  const renderBody = () => {
+    if (isLoading && !hasLoaded) {
+      return (
+        <AdminLoading description="Espera un momento mientras obtenemos la información." title="Cargando vendedores…" />
+      );
+    }
+    if (error && vendors.length === 0) {
+      return (
+        <AdminState
+          badge="alert"
+          description={`${error} Por favor, inténtalo de nuevo.`}
+          title="Ocurrió un error"
+          tone="error"
+        >
+          <AdminPrimaryButton icon="refresh" label="Reintentar" onPress={() => void loadVendors()} />
+        </AdminState>
+      );
+    }
+    if (vendors.length === 0) {
+      return (
+        <AdminState
+          badge="search"
+          description="Aún no hay cuentas de vendedor. Puedes crear una nueva para comenzar."
+          title="No hay vendedores"
+        >
+          <AdminPrimaryButton icon="add" label="Nuevo vendedor" onPress={openNew} />
+        </AdminState>
+      );
+    }
+    return (
+      <>
+        <AdminListHeader actionLabel="Nuevo vendedor" onAction={openNew} title={`Vendedores (${vendors.length})`} />
+        {created === "1" ? (
+          <Text accessibilityRole="status" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
+            Cuenta creada. Comparte la contraseña inicial por un canal seguro.
+          </Text>
+        ) : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {error}
+          </Text>
+        ) : null}
+        {vendors.map((vendor) => (
+          <AdminListRow
+            key={vendor.id}
+            badge={
+              <AdminChip
+                label={vendor.isActive ? "Activo" : "Inactivo"}
+                tone={vendor.isActive ? "success" : "muted"}
+              />
+            }
+            icon="person-outline"
+            right={
+              <Switch
+                accessibilityLabel={`${vendor.isActive ? "Desactivar" : "Activar"} acceso de ${vendor.name}`}
+                onValueChange={() => setPending(vendor)}
+                thumbColor={colors.surface}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                value={vendor.isActive}
+              />
+            }
+            subtitle={vendor.email}
+            title={vendor.name}
+          />
+        ))}
+      </>
     );
   };
 
+  const showList = hasLoaded && vendors.length > 0;
+
   return (
     <AdminGuard>
-      <AdminPage title="Vendedores">
-        <AdminCard>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>
-            Crear cuenta de vendedor
-          </Text>
-          <AdminField
-            label="Nombre"
-            onChangeText={setName}
-            placeholder="Nombre del vendedor"
-            value={name}
-          />
-          <AdminField
-            label="Correo electrónico"
-            onChangeText={setEmail}
-            placeholder="vendedor@tienda.com"
-            value={email}
-          />
-          <AdminField
-            label="Contraseña inicial"
-            onChangeText={setPassword}
-            placeholder="Mínimo 8 caracteres"
-            secureTextEntry
-            value={password}
-          />
-          <AdminHelperText>
-            La API crea la cuenta en Supabase Auth y su perfil local como vendedor activo. No se ofrece registro público.
-          </AdminHelperText>
-          {error ? (
-            <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>
-          ) : null}
-          {notice ? (
-            <Text accessibilityRole="status" style={{ color: colors.success }}>{notice}</Text>
-          ) : null}
-          <AdminPrimaryButton
-            disabled={isSaving}
-            label={isSaving ? "Creando cuenta…" : "Crear vendedor"}
-            onPress={() => void addVendor()}
-          />
-        </AdminCard>
-
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>
-          Cuentas registradas
-        </Text>
-        {isLoading ? <AdminHelperText>Cargando vendedores…</AdminHelperText> : null}
-        {!isLoading && vendors.length === 0 ? (
-          <AdminHelperText>No hay cuentas de vendedor registradas.</AdminHelperText>
-        ) : null}
-        {vendors.map((vendor) => (
-          <AdminCard key={vendor.id}>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>
-              {vendor.name}
-            </Text>
-            <Text style={{ color: colors.muted }}>{vendor.email}</Text>
-            <Text
-              style={{
-                color: vendor.isActive ? colors.success : colors.danger,
-                fontWeight: "700",
-              }}
-            >
-              {vendor.isActive ? "Activo" : "Inactivo"}
-            </Text>
-            <AdminPrimaryButton
-              label={vendor.isActive ? "Desactivar acceso" : "Activar acceso"}
-              onPress={() => confirmStatusChange(vendor)}
-            />
-          </AdminCard>
-        ))}
+      <AdminPage scroll={showList} title="Vendedores">
+        {renderBody()}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isChanging}
+        busyLabel="Guardando…"
+        confirmLabel={nextIsActive ? "Activar" : "Desactivar"}
+        icon={nextIsActive ? "checkmark-circle-outline" : "ban-outline"}
+        message={
+          nextIsActive
+            ? `¿Permitir nuevamente el acceso de ${pending?.name ?? ""}?`
+            : `¿Bloquear el acceso de ${pending?.name ?? ""}? Sus ventas históricas se conservarán.`
+        }
+        onCancel={() => setPending(null)}
+        onConfirm={() => void confirmChange()}
+        title={nextIsActive ? "¿Activar vendedor?" : "¿Desactivar vendedor?"}
+        tone={nextIsActive ? "primary" : "danger"}
+        visible={pending !== null}
+      />
     </AdminGuard>
   );
 }

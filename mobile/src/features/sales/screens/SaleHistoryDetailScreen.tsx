@@ -6,7 +6,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getSaleHistoryDetail } from "../../../shared/api/salesApi";
 import type { SaleHistoryDetail } from "../../../shared/api/salesApi";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
@@ -19,6 +20,8 @@ function formatDate(date: string): string {
 }
 
 export function SaleHistoryDetailScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const saleId = Number(id);
@@ -169,6 +172,8 @@ function DetailRow({
   value: string;
   chip?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.detailRow}>
       <Ionicons name={icon} size={20} color={colors.primary} />
@@ -184,7 +189,7 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,

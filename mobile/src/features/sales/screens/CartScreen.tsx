@@ -2,12 +2,15 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { formatPrice } from "../utils/formatPrice";
 
 export function CartScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const items = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -32,7 +35,7 @@ export function CartScreen() {
               onPress={() => router.replace("/inventory")}
               style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
             >
-              <Ionicons name="laptop-outline" size={21} color={colors.surface} />
+              <Ionicons name="laptop-outline" size={21} color={colors.onPrimary} />
               <Text style={styles.primaryButtonText}>Ir al catálogo</Text>
             </Pressable>
           </View>
@@ -114,7 +117,7 @@ export function CartScreen() {
                 onPress={() => router.push("/checkout")}
                 style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
               >
-                <Ionicons name="card-outline" size={22} color={colors.surface} />
+                <Ionicons name="card-outline" size={22} color={colors.onPrimary} />
                 <Text style={styles.primaryButtonText}>Continuar al pago</Text>
               </Pressable>
             </View>
@@ -125,7 +128,7 @@ export function CartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
   },
-  primaryButtonText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.75 },
   empty: {
     flex: 1,

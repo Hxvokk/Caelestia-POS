@@ -39,7 +39,12 @@ export function getApiErrorMessage(error: unknown): string {
     if (status && status >= 500) return "El servidor tuvo un problema. Intenta de nuevo.";
     if (typeof title === "string") return title;
     if (!error.response) {
-      return "No se pudo conectar con la API. Revisa que esté activa y que la dirección local sea correcta.";
+      const base =
+        "No se pudo conectar con la API. Revisa que esté activa y que la dirección local sea correcta.";
+      // Development only: expose the real cause so connectivity problems are diagnosable.
+      return __DEV__
+        ? `${base} [${error.code ?? "sin código"} · ${error.config?.baseURL ?? ""}${error.config?.url ?? ""}]`
+        : base;
     }
   }
 

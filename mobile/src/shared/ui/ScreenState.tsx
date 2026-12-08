@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { colors, spacing } from "../config/theme";
+import { spacing } from "../config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
 
 type ScreenStateProps = {
   title: string;
@@ -12,6 +13,8 @@ export function ScreenState({
   description,
   loading = false,
 }: ScreenStateProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       {loading ? <ActivityIndicator size="large" color={colors.primary} /> : null}
@@ -21,7 +24,7 @@ export function ScreenState({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",

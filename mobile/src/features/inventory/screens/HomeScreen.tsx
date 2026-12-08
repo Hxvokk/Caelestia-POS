@@ -4,15 +4,26 @@ import {
   HomeErrorState,
   HomeFrame,
   HomeSectionTitle,
+  HomeSkeleton,
 } from "../components/HomeDashboardUI";
 import { DashboardScreen } from "./DashboardScreen";
 import { useAdministratorAccess } from "../hooks/useAdministratorAccess";
 
 export function HomeScreen() {
-  const { error, isAdministrator, retry } = useAdministratorAccess();
+  const { error, isAdministrator, isChecking, retry } = useAdministratorAccess();
 
   if (isAdministrator) {
     return <DashboardScreen asHome />;
+  }
+
+  if (isChecking && !error) {
+    return (
+      <HomeFrame promoState="hidden">
+        <HomeSkeleton>
+          <HomeSectionTitle>Cargando tu cuenta…</HomeSectionTitle>
+        </HomeSkeleton>
+      </HomeFrame>
+    );
   }
 
   return (

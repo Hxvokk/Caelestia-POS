@@ -1,13 +1,37 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { supabase } from "../shared/auth/supabase";
 import { isAppConfigured, appEnvironment } from "../shared/config/env";
-import { colors, spacing } from "../shared/config/theme";
+import { spacing } from "../shared/config/theme";
+import {
+  ThemeProvider,
+  useColors,
+  useThemePreference,
+  useThemedStyles,
+  type ColorTokens,
+} from "../shared/config/ThemeProvider";
 import { useSessionStore } from "../features/auth/store/sessionStore";
 
-export default function RootLayout() {
+function RootContent() {
+  const colors = useColors();
+  const { scheme } = useThemePreference();
+  const styles = useThemedStyles(createStyles);
+  const navigationTheme = useMemo(() => {
+    const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        primary: colors.primary,
+      },
+    };
+  }, [scheme, colors]);
   const initialized = useSessionStore((state) => state.initialized);
   const session = useSessionStore((state) => state.session);
   const setSession = useSessionStore((state) => state.setSession);
@@ -56,7 +80,8 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <Stack>
+      <NavigationThemeProvider value={navigationTheme}>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -65,11 +90,20 @@ export default function RootLayout() {
           <Stack.Screen name="(app)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
+      </NavigationThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-const styles = StyleSheet.create({
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootContent />
+    </ThemeProvider>
+  );
+}
+
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   messageScreen: {
     flex: 1,
     justifyContent: "center",

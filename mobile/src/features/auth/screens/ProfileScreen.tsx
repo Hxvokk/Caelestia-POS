@@ -4,13 +4,29 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../../../shared/auth/supabase";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import {
+  useColors,
+  useThemePreference,
+  useThemedStyles,
+  type ColorTokens,
+  type ThemePreference,
+} from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useSessionStore } from "../store/sessionStore";
 
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "light", label: "Claro" },
+  { value: "dark", label: "Oscuro" },
+  { value: "system", label: "Sistema" },
+];
+
 export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const currentUser = useSessionStore((state) => state.currentUser);
   const email = useSessionStore((state) => state.session?.user.email);
+  const { preference, scheme, setPreference } = useThemePreference();
   const [error, setError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -56,7 +72,7 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.avatar}>
-            <Ionicons name="person" size={56} color={colors.primary} />
+            <Ionicons name="person" size={50} color={colors.primary} />
           </View>
           <Text style={styles.title}>Mi cuenta</Text>
           <Text style={styles.subtitle}>Gestiona la información de tu cuenta en Caelestia POS.</Text>
@@ -84,6 +100,34 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
             </View>
           </View>
 
+          <Text style={styles.sectionTitle}>Apariencia</Text>
+          <View style={styles.themeRow}>
+            <Ionicons
+              name={scheme === "dark" ? "moon-outline" : "sunny-outline"}
+              size={26}
+              color={colors.primary}
+            />
+            <Text style={styles.themeLabel}>Tema</Text>
+            <View accessibilityRole="radiogroup" style={styles.segment}>
+              {THEME_OPTIONS.map((option) => {
+                const active = preference === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setPreference(option.value)}
+                    style={[styles.segmentOption, active && styles.segmentOptionActive]}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
           <Text style={styles.sectionTitle}>Seguridad</Text>
           <Pressable
             accessibilityRole="button"
@@ -94,6 +138,7 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
             <Text style={styles.securityText}>Cambiar contraseña</Text>
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </Pressable>
+
         </ScrollView>
 
         <View style={styles.footer}>
@@ -123,7 +168,7 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -135,11 +180,11 @@ const styles = StyleSheet.create({
   content: { gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm },
   avatar: {
     alignSelf: "center",
-    width: 96,
-    height: 96,
+    width: 84,
+    height: 84,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 48,
+    borderRadius: 42,
     backgroundColor: colors.blueBackground,
   },
   title: { color: colors.text, fontSize: 26, fontWeight: "800", textAlign: "center" },
@@ -156,6 +201,26 @@ const styles = StyleSheet.create({
   infoLabel: { color: colors.muted, fontSize: 13 },
   infoValue: { color: colors.text, fontSize: 16, fontWeight: "800" },
   divider: { height: 1, backgroundColor: colors.border },
+  themeRow: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: 14,
+    backgroundColor: colors.blueBackground,
+  },
+  themeLabel: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
+  segment: {
+    flexDirection: "row",
+    padding: 3,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  segmentOption: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
+  segmentOptionActive: { backgroundColor: colors.primary },
+  segmentText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+  segmentTextActive: { color: colors.onPrimary },
   securityRow: {
     minHeight: 56,
     flexDirection: "row",

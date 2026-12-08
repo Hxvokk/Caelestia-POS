@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Text } from "react-native";
-import {
-  createBrand,
-  deleteBrand,
-  updateBrand,
-} from "../../../shared/api/inventoryAdminApi";
+import { useCallback, useState } from "react";
+import { Text } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { getBrands } from "../../../shared/api/inventoryApi";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import type { Brand } from "../../../shared/api/types";
-import { AdminCard, AdminField, AdminGuard, AdminPage, AdminPrimaryButton, AdminSecondaryButton, AdminHelperText } from "../components/AdminAccess";
+import { useColors } from "../../../shared/config/ThemeProvider";
+import {
+  AdminGuard,
+  AdminListHeader,
+  AdminListRow,
+  AdminLoading,
+  AdminPage,
+  AdminPrimaryButton,
+  AdminState,
+} from "../components/AdminAccess";
 
 export function BrandsAdminScreen() {
+  const colors = useColors();
   const [brands, setBrands] = useState<Brand[]>([]);
-  const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
-  const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const loadBrands = useCallback(async () => {
     setIsLoading(true);
@@ -27,103 +31,76 @@ export function BrandsAdminScreen() {
       setError(getApiErrorMessage(loadError));
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, []);
 
-  useEffect(() => {
-    void Promise.resolve().then(loadBrands);
-  }, [loadBrands]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadBrands();
+    }, [loadBrands]),
+  );
 
-  const resetForm = () => {
-    setSelectedBrand(null);
-    setName("");
-    setError(null);
-  };
+  const openNew = () => router.push("/admin/brands/new");
 
-  const save = async () => {
-    const normalizedName = name.trim();
-    if (!normalizedName) {
-      setError("Escribe el nombre de la marca.");
-      return;
+  const renderBody = () => {
+    if (isLoading && !hasLoaded) {
+      return (
+        <AdminLoading description="Espera un momento mientras obtenemos la información." title="Cargando marcas…" />
+      );
     }
-
-    setIsSaving(true);
-    setError(null);
-    try {
-      if (selectedBrand) {
-        await updateBrand(selectedBrand.id, { name: normalizedName });
-      } else {
-        await createBrand({ name: normalizedName });
-      }
-      resetForm();
-      await loadBrands();
-    } catch (saveError) {
-      setError(getApiErrorMessage(saveError));
-    } finally {
-      setIsSaving(false);
+    if (error && brands.length === 0) {
+      return (
+        <AdminState
+          badge="alert"
+          description={`${error} Por favor, inténtalo de nuevo.`}
+          title="Ocurrió un error"
+          tone="error"
+        >
+          <AdminPrimaryButton icon="refresh" label="Reintentar" onPress={() => void loadBrands()} />
+        </AdminState>
+      );
     }
-  };
-
-  const confirmDelete = (brand: Brand) => {
-    Alert.alert(
-      "Eliminar marca",
-      `¿Eliminar ${brand.name}? Solo se permite si no tiene modelos asociados.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Eliminar",
-          style: "destructive",
-          onPress: () => {
-            void deleteBrand(brand.id)
-              .then(loadBrands)
-              .catch((deleteError: unknown) => {
-                setError(getApiErrorMessage(deleteError));
-              });
-          },
-        },
-      ],
+    if (brands.length === 0) {
+      return (
+        <AdminState
+          badge="search"
+          description="Aún no hay marcas registradas. Puedes crear una nueva para comenzar."
+          title="No hay marcas"
+        >
+          <AdminPrimaryButton icon="add" label="Nueva marca" onPress={openNew} />
+        </AdminState>
+      );
+    }
+    return (
+      <>
+        <AdminListHeader actionLabel="Nueva marca" onAction={openNew} title={`Marcas (${brands.length})`} />
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+            {error}
+          </Text>
+        ) : null}
+        {brands.map((brand) => (
+          <AdminListRow
+            key={brand.id}
+            icon="pricetag-outline"
+            monogram={brand.name}
+            onPress={() =>
+              router.push({ pathname: "/admin/brands/[id]", params: { id: String(brand.id) } })
+            }
+            title={brand.name}
+          />
+        ))}
+      </>
     );
   };
 
+  const showList = hasLoaded && brands.length > 0;
+
   return (
     <AdminGuard>
-      <AdminPage title="Marcas">
-        <AdminCard>
-          <Text>{selectedBrand ? `Editar: ${selectedBrand.name}` : "Registrar marca"}</Text>
-          <AdminField
-            label="Nombre"
-            onChangeText={setName}
-            placeholder="Nombre de la marca"
-            value={name}
-          />
-          {error ? <Text accessibilityRole="alert" style={{ color: "#B42318" }}>{error}</Text> : null}
-          <AdminPrimaryButton
-            disabled={isSaving}
-            label={isSaving ? "Guardando…" : selectedBrand ? "Guardar cambios" : "Registrar marca"}
-            onPress={() => void save()}
-          />
-          {selectedBrand ? (
-            <AdminSecondaryButton label="Cancelar edición" onPress={resetForm} />
-          ) : null}
-        </AdminCard>
-        <AdminHelperText>
-          Una marca solo puede eliminarse cuando no tiene modelos asociados.
-        </AdminHelperText>
-        {isLoading ? <AdminHelperText>Cargando marcas…</AdminHelperText> : null}
-        {brands.map((brand) => (
-          <AdminCard key={brand.id}>
-            <Text style={{ fontSize: 16, fontWeight: "700" }}>{brand.name}</Text>
-            <AdminSecondaryButton
-              label="Editar"
-              onPress={() => {
-                setSelectedBrand(brand);
-                setName(brand.name);
-                setError(null);
-              }}
-            />
-            <AdminSecondaryButton label="Eliminar" onPress={() => confirmDelete(brand)} />
-          </AdminCard>
-        ))}
+      <AdminPage scroll={showList} title="Marcas">
+        {renderBody()}
       </AdminPage>
     </AdminGuard>
   );

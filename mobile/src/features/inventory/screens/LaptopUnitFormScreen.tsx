@@ -1,22 +1,27 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { z } from "zod";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import {
   createLaptopUnit,
+  deleteLaptopUnit,
   updateLaptopUnit,
 } from "../../../shared/api/inventoryAdminApi";
 import { getLaptopModels, getLaptopUnit } from "../../../shared/api/inventoryApi";
 import type { LaptopModel, LaptopUnit } from "../../../shared/api/types";
-import { colors } from "../../../shared/config/theme";
+import { useColors } from "../../../shared/config/ThemeProvider";
 import {
-  AdminCard,
+  AdminConfirmModal,
+  AdminDangerButton,
   AdminField,
   AdminGuard,
   AdminHelperText,
+  AdminHero,
   AdminPage,
   AdminPrimaryButton,
+  AdminSecondaryButton,
+  AdminSelect,
 } from "../components/AdminAccess";
 
 const unitFormSchema = z.object({
@@ -25,8 +30,10 @@ const unitFormSchema = z.object({
 });
 
 export function LaptopUnitFormScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const unitId = id ? Number(id) : null;
+  const isEditing = unitId !== null;
   const [models, setModels] = useState<LaptopModel[]>([]);
   const [unit, setUnit] = useState<LaptopUnit | null>(null);
   const [modelId, setModelId] = useState("");
@@ -34,6 +41,8 @@ export function LaptopUnitFormScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(Boolean(unitId));
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +69,8 @@ export function LaptopUnitFormScreen() {
     };
   }, [unitId]);
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/admin/units"));
+
   const save = async () => {
     const parsed = unitFormSchema.safeParse({ modelId, serialNumber });
     if (!parsed.success) {
@@ -76,7 +87,7 @@ export function LaptopUnitFormScreen() {
       };
       if (unitId) await updateLaptopUnit(unitId, request);
       else await createLaptopUnit(request);
-      router.replace("/admin/units");
+      router.dismissTo("/admin/units");
     } catch (saveError) {
       setError(getApiErrorMessage(saveError));
     } finally {
@@ -84,59 +95,98 @@ export function LaptopUnitFormScreen() {
     }
   };
 
+  const remove = async () => {
+    if (unitId === null) return;
+    setIsDeleting(true);
+    try {
+      await deleteLaptopUnit(unitId);
+      setConfirmDelete(false);
+      router.dismissTo("/admin/units");
+    } catch (deleteError) {
+      setConfirmDelete(false);
+      setError(getApiErrorMessage(deleteError));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <AdminGuard>
-      <AdminPage title={unitId ? "Editar unidad" : "Registrar unidad física"}>
-        <AdminHelperText>
-          El número de serie debe pertenecer a un equipo físico real y ser único.
-        </AdminHelperText>
-        {isLoading ? <AdminHelperText>Cargando información…</AdminHelperText> : null}
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
-        <AdminCard>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Modelo</Text>
-          {models.map((model) => {
-            const selected = modelId === String(model.id);
-            return (
-              <Pressable
-                key={model.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setModelId(String(model.id))}
-                style={{
-                  padding: 12,
-                  borderWidth: 1,
-                  borderColor: selected ? colors.primary : colors.border,
-                  borderRadius: 9,
-                  backgroundColor: selected ? colors.successBackground : colors.surface,
-                }}
-              >
-                <Text style={{ color: colors.text, fontWeight: selected ? "700" : "400" }}>
-                  {model.brandName} · {model.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {models.length === 0 ? (
-            <AdminHelperText>Registra un modelo antes de crear una unidad física.</AdminHelperText>
-          ) : null}
-        </AdminCard>
+      <AdminPage
+        footer={
+          <>
+            <AdminPrimaryButton
+              disabled={isSaving || isLoading || models.length === 0}
+              icon="checkmark"
+              label={isSaving ? "Guardando…" : "Guardar"}
+              onPress={() => void save()}
+            />
+            <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
+          </>
+        }
+        title={isEditing ? "Editar unidad" : "Nueva unidad"}
+      >
+        <AdminHero
+          description={
+            isEditing
+              ? "Actualiza los datos de la unidad."
+              : "Agrega una nueva unidad al inventario."
+          }
+          icon="cube-outline"
+          sparkle
+          title={isEditing ? "Editar unidad" : "Registrar unidad"}
+        />
+        <AdminSelect
+          emptyMessage="Registra un modelo antes de crear una unidad física."
+          label="Modelo"
+          onChange={(value) => {
+            setModelId(value);
+            setError(null);
+          }}
+          options={models.map((model) => ({
+            value: String(model.id),
+            label: `${model.brandName} · ${model.name}`,
+          }))}
+          placeholder={isLoading ? "Cargando modelos…" : "Selecciona un modelo"}
+          required
+          value={modelId}
+        />
         <AdminField
           label="Número de serie"
-          onChangeText={setSerialNumber}
+          onChangeText={(value) => {
+            setSerialNumber(value);
+            setError(null);
+          }}
           placeholder="Número indicado en el equipo"
+          required
           value={serialNumber}
         />
-        <AdminPrimaryButton
-          disabled={isSaving || isLoading || models.length === 0}
-          label={isSaving ? "Guardando…" : "Guardar unidad"}
-          onPress={() => void save()}
-        />
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13 }}>
+            {error}
+          </Text>
+        ) : null}
         {unit?.status === "vendida" ? (
-          <View>
-            <AdminHelperText>Esta unidad ya está vendida; la API rechazará cualquier modificación.</AdminHelperText>
-          </View>
+          <AdminHelperText>
+            Esta unidad ya está vendida; la API rechazará cualquier modificación.
+          </AdminHelperText>
+        ) : null}
+        {isEditing ? (
+          <AdminDangerButton
+            disabled={!unit}
+            label="Eliminar unidad"
+            onPress={() => setConfirmDelete(true)}
+          />
         ) : null}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isDeleting}
+        message={`Se eliminará la unidad "${unit?.serialNumber ?? ""}". Esta acción no se puede deshacer.`}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => void remove()}
+        title="¿Eliminar unidad?"
+        visible={confirmDelete}
+      />
     </AdminGuard>
   );
 }

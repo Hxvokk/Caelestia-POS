@@ -4,7 +4,8 @@ import { Controller, useForm } from "react-hook-form";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { supabase } from "../../../shared/auth/supabase";
 
 const signInSchema = z.object({
@@ -15,6 +16,8 @@ const signInSchema = z.object({
 type SignInValues = z.infer<typeof signInSchema>;
 
 export function SignInScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const {
@@ -135,7 +138,7 @@ export function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: {
     flex: 1,
     justifyContent: "center",
@@ -217,7 +220,7 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   buttonText: {
-    color: colors.surface,
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: "700",
   },

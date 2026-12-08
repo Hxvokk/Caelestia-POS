@@ -16,7 +16,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { createSale, PaymentRejectedError } from "../../../shared/api/salesApi";
 import type { SalePaymentMethod, SimulatedCardResult } from "../../../shared/api/salesApi";
 import { getApiErrorMessage } from "../../../shared/api/client";
-import { colors, spacing } from "../../../shared/config/theme";
+import { spacing } from "../../../shared/config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { useLastSaleStore } from "../store/lastSaleStore";
@@ -58,6 +59,8 @@ function parseAmount(value: string): number | null {
 }
 
 export function CheckoutScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clear);
@@ -141,7 +144,7 @@ export function CheckoutScreen() {
           <View style={[styles.stateIcon, styles.stateIconError]}>
             <Ionicons name="laptop-outline" size={58} color={colors.danger} />
             <View style={styles.errorBadge}>
-              <Ionicons name="alert" size={16} color={colors.surface} />
+              <Ionicons name="alert" size={16} color={colors.onPrimary} />
             </View>
           </View>
           <Text style={styles.stateTitle}>No se pudo procesar el pago</Text>
@@ -151,7 +154,7 @@ export function CheckoutScreen() {
             onPress={() => void submitSale()}
             style={({ pressed }) => [styles.primaryButton, styles.stateButton, pressed && styles.pressed]}
           >
-            <Ionicons name="refresh" size={21} color={colors.surface} />
+            <Ionicons name="refresh" size={21} color={colors.onPrimary} />
             <Text style={styles.primaryButtonText}>Reintentar</Text>
           </Pressable>
           <Pressable
@@ -342,7 +345,7 @@ export function CheckoutScreen() {
             onPress={() => void submitSale()}
             style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
           >
-            <Ionicons name="cart-outline" size={22} color={colors.surface} />
+            <Ionicons name="cart-outline" size={22} color={colors.onPrimary} />
             <Text style={styles.primaryButtonText}>Confirmar pago</Text>
           </Pressable>
         </View>
@@ -363,6 +366,8 @@ export function CheckoutScreen() {
 }
 
 function ProcessingState() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -396,7 +401,7 @@ function ProcessingState() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: {
     flex: 1,
@@ -542,7 +547,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
   },
-  primaryButtonText: { color: colors.surface, fontSize: 16, fontWeight: "800" },
+  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {
     minHeight: 52,
     flexDirection: "row",
