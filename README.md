@@ -76,8 +76,6 @@ Las ventas y los pagos de esta versión son simulados; no se conecta una pasarel
 
 El cliente obtiene el `access_token` mediante Supabase Auth y lo envía como `Authorization: Bearer <token>`; la API no recibe contraseñas. En Swagger, durante el desarrollo, se puede utilizar **Authorize** para probar los endpoints protegidos.
 
-Para comprobar el inicio de sesión y el perfil sin copiar el token en Swagger, iniciar la API con `dotnet run --project api/Api.csproj --launch-profile http` y, en otra terminal, ejecutar `python3 scripts/verify_supabase_auth.py`. El script solicita la clave Publishable/anon y la contraseña de forma oculta; solo consulta `GET /api/units` y no imprime el token ni modifica datos. Para utilizar otro puerto local, definir `CAELESTIA_API_URL` antes de ejecutarlo.
-
 Las pruebas unitarias se ejecutan desde la raíz con `dotnet test CaelestiaPOS.sln`. Para correr las pruebas de integración de venta concurrente y rendimiento, inicia Docker u OrbStack y ejecuta:
 
 ```sh
