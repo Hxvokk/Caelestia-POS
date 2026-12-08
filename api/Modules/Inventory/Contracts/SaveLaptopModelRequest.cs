@@ -46,9 +46,11 @@ public sealed class SaveLaptopModelRequest
     [Range(typeof(decimal), "0.01", "9999.99")]
     public decimal? GpuVramGb { get; init; }
 
+    [Required]
     [RegularExpression("^(básico|medio|alto)$")]
     public string? CpuLevel { get; init; }
 
+    [Required]
     [RegularExpression("^(básico|medio|alto)$")]
     public string? GpuLevel { get; init; }
 

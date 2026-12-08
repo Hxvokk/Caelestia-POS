@@ -5,7 +5,8 @@ public sealed record SaleLineResponse(
     string SerialNumber,
     string BrandName,
     string ModelName,
-    decimal UnitPrice);
+    decimal UnitPrice,
+    string? ImageUrl = null);
 
 public sealed record SaleResponse(
     long Id,

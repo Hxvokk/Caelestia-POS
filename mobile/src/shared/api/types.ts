@@ -55,6 +55,7 @@ export type LaptopUnitFilters = {
 export type Brand = {
   id: number;
   name: string;
+  logoUrl?: string | null;
 };
 
 export type CurrentUser = {

@@ -19,7 +19,8 @@ CREATE TABLE public.usuarios (
 
 CREATE TABLE public.marcas (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre VARCHAR(80) NOT NULL UNIQUE
+    nombre VARCHAR(80) NOT NULL UNIQUE,
+    logo_url VARCHAR(500)
 );
 
 CREATE TABLE public.modelos_laptop (

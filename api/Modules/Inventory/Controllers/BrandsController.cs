@@ -1,4 +1,5 @@
 using Api.Modules.Inventory.Contracts;
+using Api.Modules.Inventory.Models;
 using Api.Modules.Inventory.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,14 +9,16 @@ namespace Api.Modules.Inventory.Controllers;
 [ApiController]
 [Route("api/brands")]
 [Authorize]
-public sealed class BrandsController(IBrandService brandService) : ControllerBase
+public sealed class BrandsController(
+    IBrandService brandService,
+    IBrandLogoService brandLogoService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<BrandResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<BrandResponse>>> GetAll(CancellationToken cancellationToken)
     {
         var brands = await brandService.GetAllAsync(cancellationToken);
-        return Ok(brands.Select(brand => new BrandResponse(brand.Id, brand.Name)).ToArray());
+        return Ok(brands.Select(ToResponse).ToArray());
     }
 
     [HttpGet("{id:long}")]
@@ -24,7 +27,7 @@ public sealed class BrandsController(IBrandService brandService) : ControllerBas
     public async Task<ActionResult<BrandResponse>> GetById(long id, CancellationToken cancellationToken)
     {
         var brand = await brandService.GetByIdAsync(id, cancellationToken);
-        return brand is null ? NotFound() : Ok(new BrandResponse(brand.Id, brand.Name));
+        return brand is null ? NotFound() : Ok(ToResponse(brand));
     }
 
     [HttpPost]
@@ -45,7 +48,7 @@ public sealed class BrandsController(IBrandService brandService) : ControllerBas
             });
         }
 
-        var response = new BrandResponse(brand.Id, brand.Name);
+        var response = ToResponse(brand);
         return CreatedAtAction(nameof(GetById), new { id = brand.Id }, response);
     }
 
@@ -92,4 +95,44 @@ public sealed class BrandsController(IBrandService brandService) : ControllerBas
             _ => NoContent()
         };
     }
+
+    [HttpPost("{id:long}/logo")]
+    [Authorize(Roles = "administrador")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ModelImageFileValidator.MaximumFileSizeBytes + 64 * 1024)]
+    [ProducesResponseType<BrandLogoResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<BrandLogoResponse>> UploadLogo(
+        long id,
+        [FromForm] IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        var (result, logo) = await brandLogoService.UploadAsync(id, file, cancellationToken);
+        return result switch
+        {
+            BrandLogoWriteResult.BrandNotFound => NotFound(new ProblemDetails
+            {
+                Title = "No se encontró la marca indicada.",
+                Status = StatusCodes.Status404NotFound
+            }),
+            BrandLogoWriteResult.InvalidImage => BadRequest(new ProblemDetails
+            {
+                Title = "Selecciona una imagen JPEG, PNG o WebP de hasta 5 MB.",
+                Status = StatusCodes.Status400BadRequest
+            }),
+            BrandLogoWriteResult.StorageUnavailable => StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new ProblemDetails
+                {
+                    Title = "No se pudo guardar el logo. Revisa la configuración de almacenamiento.",
+                    Status = StatusCodes.Status503ServiceUnavailable
+                }),
+            _ => Ok(logo)
+        };
+    }
+
+    private static BrandResponse ToResponse(Brand brand) =>
+        new(brand.Id, brand.Name, brand.LogoUrl);
 }

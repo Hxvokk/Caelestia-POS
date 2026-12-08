@@ -16,6 +16,7 @@ export function ChangePasswordScreen() {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const email = useSessionStore((state) => state.session?.user.email);
+  const setSignInNotice = useSessionStore((state) => state.setSignInNotice);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -70,10 +71,15 @@ export function ChangePasswordScreen() {
         return;
       }
 
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setNotice("La contraseña se actualizó correctamente.");
+      // The password changed, so every session is closed and the user signs in again.
+      setSignInNotice("Tu contraseña se actualizó. Inicia sesión de nuevo con la nueva contraseña.");
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+      if (signOutError) {
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setNotice("La contraseña se actualizó. Cierra sesión desde el perfil e inicia de nuevo.");
+      }
     } catch {
       setError("No se pudo conectar con Supabase. Inténtalo de nuevo.");
     } finally {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -119,7 +119,16 @@ export function SaleHistoryDetailScreen() {
                 style={[styles.itemRow, index > 0 && styles.itemRowBorder]}
               >
                 <View style={styles.itemImage}>
-                  <Ionicons name="laptop-outline" size={26} color={colors.muted} />
+                  {item.imageUrl ? (
+                    <Image
+                      accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`}
+                      resizeMode="contain"
+                      source={{ uri: item.imageUrl }}
+                      style={styles.fill}
+                    />
+                  ) : (
+                    <Ionicons name="laptop-outline" size={26} color={colors.muted} />
+                  )}
                 </View>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemBrand}>{item.brandName}</Text>
@@ -255,7 +264,9 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 10,
     backgroundColor: colors.surface,
+    overflow: "hidden",
   },
+  fill: { width: "100%", height: "100%" },
   itemInfo: { flex: 1, minWidth: 0, gap: 2 },
   itemBrand: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   itemName: { color: colors.text, fontSize: 14, fontWeight: "800" },

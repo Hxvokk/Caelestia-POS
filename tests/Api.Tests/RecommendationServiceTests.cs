@@ -134,6 +134,9 @@ public sealed class RecommendationServiceTests
             decimal budget,
             CancellationToken cancellationToken) =>
             Task.FromResult(models);
+
+        public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
     }
 
     private sealed class FakeRecommendationAiClient(

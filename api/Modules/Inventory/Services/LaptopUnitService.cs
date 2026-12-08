@@ -8,6 +8,8 @@ namespace Api.Modules.Inventory.Services;
 
 public sealed class LaptopUnitService(ILaptopUnitRepository repository) : ILaptopUnitService
 {
+    private const int MaxBatchSerialAttempts = 5;
+
     public async Task<IReadOnlyList<LaptopUnitResponse>> GetAllAsync(
         LaptopUnitQuery query,
         CancellationToken cancellationToken)
@@ -119,6 +121,70 @@ public sealed class LaptopUnitService(ILaptopUnitRepository repository) : ILapto
         {
             return UnitDeleteResult.HasSaleHistory;
         }
+    }
+
+    public async Task<(UnitBatchResult Result, UnitBatchResponse? Response)> CreateBatchAsync(
+        CreateUnitBatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        var modelIds = request.Items.Select(item => item.ModelId).Distinct().ToArray();
+        var models = (await repository.GetModelsWithBrandAsync(modelIds, cancellationToken))
+            .ToDictionary(model => model.Id);
+        if (modelIds.Any(modelId => !models.ContainsKey(modelId)))
+        {
+            return (UnitBatchResult.ModelNotFound, null);
+        }
+
+        var prefixes = models.Values.ToDictionary(
+            model => model.Id,
+            model => UnitSerialGenerator.Prefix(model.Brand.Name, model.Sku, model.Id));
+
+        for (var attempt = 0; attempt < MaxBatchSerialAttempts; attempt++)
+        {
+            var taken = new HashSet<string>(
+                await repository.GetSerialNumbersWithPrefixesAsync(prefixes.Values.Distinct().ToArray(), cancellationToken),
+                StringComparer.Ordinal);
+
+            var units = new List<LaptopUnit>();
+            foreach (var item in request.Items)
+            {
+                foreach (var serial in UnitSerialGenerator.Next(prefixes[item.ModelId], taken, item.Quantity))
+                {
+                    taken.Add(serial);
+                    units.Add(new LaptopUnit
+                    {
+                        LaptopModelId = item.ModelId,
+                        SerialNumber = serial,
+                        Status = "disponible"
+                    });
+                }
+            }
+
+            try
+            {
+                await repository.AddBatchAsync(units, cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            {
+                // Another request took one of these serials: read them again and regenerate the sequence.
+                continue;
+            }
+
+            var created = units
+                .Select(unit => new LaptopUnitResponse(
+                    unit.Id,
+                    unit.LaptopModelId,
+                    models[unit.LaptopModelId].Name,
+                    models[unit.LaptopModelId].BrandId,
+                    models[unit.LaptopModelId].Brand.Name,
+                    unit.SerialNumber,
+                    unit.Status,
+                    unit.RegisteredAt))
+                .ToArray();
+            return (UnitBatchResult.Success, new UnitBatchResponse(created, created.Length));
+        }
+
+        return (UnitBatchResult.SerialConflict, null);
     }
 
     private static LaptopUnitResponse ToResponse(LaptopUnit unit) =>

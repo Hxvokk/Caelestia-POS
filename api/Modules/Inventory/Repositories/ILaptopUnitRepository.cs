@@ -29,4 +29,15 @@ public interface ILaptopUnitRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     Task DeleteAsync(LaptopUnit unit, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LaptopModel>> GetModelsWithBrandAsync(
+        IReadOnlyCollection<long> modelIds,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<string>> GetSerialNumbersWithPrefixesAsync(
+        IReadOnlyCollection<string> prefixes,
+        CancellationToken cancellationToken);
+
+    /// <summary>Inserts every unit inside one database transaction: all of them or none.</summary>
+    Task AddBatchAsync(IReadOnlyList<LaptopUnit> units, CancellationToken cancellationToken);
 }

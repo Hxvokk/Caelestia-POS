@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "../../../shared/api/client";
-import { createLaptopUnit } from "../../../shared/api/inventoryAdminApi";
+import { createLaptopUnitBatch } from "../../../shared/api/inventoryAdminApi";
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopModel, LaptopUnit } from "../../../shared/api/types";
 import { spacing } from "../../../shared/config/theme";
@@ -19,7 +18,6 @@ import {
 } from "../components/AdminAccess";
 
 const MAX_PER_MODEL = 200;
-const MAX_CONFLICT_RETRIES = 5;
 
 function alphanumeric(value: string): string {
   return value
@@ -141,47 +139,21 @@ export function UnitsBulkScreen() {
   };
 
   const generate = async () => {
-    const jobs = models
-      .map((model) => ({ model, quantity: quantities[model.id] ?? 0 }))
-      .filter((job) => job.quantity > 0);
-    const grandTotal = jobs.reduce((sum, job) => sum + job.quantity, 0);
+    const items = models
+      .map((model) => ({ modelId: model.id, quantity: quantities[model.id] ?? 0 }))
+      .filter((item) => item.quantity > 0);
+    const grandTotal = items.reduce((sum, item) => sum + item.quantity, 0);
     if (grandTotal === 0) return;
 
     setError(null);
     setRunning({ done: 0, total: grandTotal });
-    const taken = new Set(usedSerials);
-    let done = 0;
     try {
-      for (const { model, quantity } of jobs) {
-        const prefix = serialPrefix(model);
-        for (let index = 0; index < quantity; index += 1) {
-          let created = false;
-          for (let attempt = 0; attempt < MAX_CONFLICT_RETRIES && !created; attempt += 1) {
-            const [serial] = nextSerials(prefix, taken, 1);
-            try {
-              await createLaptopUnit({ modelId: model.id, serialNumber: serial });
-              taken.add(serial);
-              created = true;
-            } catch (createError) {
-              // The server enforces uniqueness too: on a conflict, mark it as taken and try the next one.
-              if (isAxiosError(createError) && createError.response?.status === 409) {
-                taken.add(serial);
-                continue;
-              }
-              throw createError;
-            }
-          }
-          if (!created) throw new Error("No se pudo asignar un número de serie único. Inténtalo de nuevo.");
-          done += 1;
-          setRunning({ done, total: grandTotal });
-        }
-      }
-      router.dismissTo({ pathname: "/admin/units", params: { created: String(done) } });
+      // One request: the server generates unique serials and creates every unit or none.
+      const { total: created } = await createLaptopUnitBatch(items);
+      router.dismissTo({ pathname: "/admin/units", params: { created: String(created) } });
     } catch (runError) {
       setRunning(null);
-      setError(
-        `${getApiErrorMessage(runError)} Se registraron ${done} de ${grandTotal} unidades; las demás no se crearon.`,
-      );
+      setError(`${getApiErrorMessage(runError)} No se registró ninguna unidad.`);
       setIsLoading(true);
       setReload((current) => current + 1);
       setQuantities({});
