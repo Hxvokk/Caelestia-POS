@@ -31,7 +31,17 @@ Requisitos: .NET SDK 11.
    dotnet user-secrets set "Supabase:ServiceRoleKey" "TU_SECRET_KEY_DE_SUPABASE"
    ```
 
-   La clave secreta o `service_role` debe utilizarse únicamente en el backend. No incluirla en `mobile/`, `.env.local`, el código fuente ni Git. Sin esta configuración, los endpoints administrativos de usuarios responden `503`.
+    La clave secreta o `service_role` debe utilizarse únicamente en el backend. No incluirla en `mobile/`, `.env.local`, el código fuente ni Git. Sin esta configuración, los endpoints administrativos de usuarios responden `503`.
+
+5. Para habilitar el ranking opcional del asesor, guardar la clave de DeepSeek en User Secrets:
+
+   ```sh
+   dotnet user-secrets set "DeepSeek:ApiKey" "TU_API_KEY_DE_DEEPSEEK"
+   ```
+
+   Opcionalmente, establecer el modelo con `dotnet user-secrets set "DeepSeek:Model" "deepseek-flash"`. Nunca guardar esta clave en la app móvil, variables `EXPO_PUBLIC_*` ni archivos versionados. Si no se configura o el servicio no responde, el asesor utiliza el ordenamiento local por reglas.
+
+6. Para adjuntar imágenes a modelos, crear en **Storage** un bucket público llamado `catalog-images`. El backend lo usa para guardar imágenes JPEG, PNG o WebP de hasta 5 MB. La clave `Supabase:ServiceRoleKey` se utiliza solo desde el backend; no crear políticas ni incluir esa clave en la app móvil. La carga requiere que la URL del proyecto y la clave de servicio estén configuradas.
 
 ### Ejecutar y comprobar
 
@@ -52,6 +62,11 @@ Abrir la dirección local que aparece en la terminal y añadir `/swagger`. Desde
 - `/api/laptops` permite consultar, filtrar, registrar, modificar y eliminar modelos sin unidades asociadas.
 - `/api/units` permite consultar, registrar, modificar y eliminar unidades por número de serie; las unidades vendidas o con historial no se pueden modificar ni eliminar.
 - `POST /api/sales` registra una venta de una o más unidades existentes con pago simulado, conserva el precio vendido y marca las unidades como vendidas en una transacción.
+- `GET /api/sales` consulta las ventas completadas: los administradores ven todas y los vendedores solo las propias.
+- `GET /api/sales/{id}` consulta el detalle de una venta; el backend oculta las ventas de otros vendedores como no encontradas.
+- `GET /api/dashboard` devuelve las ventas acumuladas completadas, unidades vendidas, unidades disponibles y modelos registrados; requiere rol `administrador`.
+- `POST /api/advisor/recommendations` consulta modelos existentes con unidades disponibles y dentro del presupuesto. DeepSeek solo se invoca cuando se solicita una recomendación y hay una clave configurada; si no, se utiliza la alternativa local.
+- `POST /api/laptops/{id}/image` adjunta una imagen al modelo indicado; requiere rol administrador y el bucket público `catalog-images`.
 
 El cliente móvil consulta `/api/laptops` y `/api/units` después de iniciar sesión. El catálogo muestra la imagen, la marca, el SKU, el precio y las especificaciones disponibles.
 
@@ -63,7 +78,13 @@ El cliente obtiene el `access_token` mediante Supabase Auth y lo envía como `Au
 
 Para comprobar el inicio de sesión y el perfil sin copiar el token en Swagger, iniciar la API con `dotnet run --project api/Api.csproj --launch-profile http` y, en otra terminal, ejecutar `python3 scripts/verify_supabase_auth.py`. El script solicita la clave Publishable/anon y la contraseña de forma oculta; solo consulta `GET /api/units` y no imprime el token ni modifica datos. Para utilizar otro puerto local, definir `CAELESTIA_API_URL` antes de ejecutarlo.
 
-Las pruebas se ejecutan desde la raíz con `dotnet test CaelestiaPOS.sln`.
+Las pruebas unitarias se ejecutan desde la raíz con `dotnet test CaelestiaPOS.sln`. Para correr las pruebas de integración de venta concurrente y rendimiento, inicia Docker u OrbStack y ejecuta:
+
+```sh
+CAELESTIA_RUN_POSTGRES_TESTS=1 dotnet test tests/Api.Tests/Api.Tests.csproj --filter FullyQualifiedName~PostgreSqlIntegrationTests
+```
+
+Estas pruebas crean una instancia temporal de PostgreSQL, utilizan únicamente fixtures sintéticos aislados y eliminan el contenedor al terminar. No se conectan a Supabase ni alteran inventario comercial.
 
 ### Esquema inicial de Supabase
 

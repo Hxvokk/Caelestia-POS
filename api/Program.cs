@@ -1,4 +1,6 @@
 using Api.Data;
+using Api.Modules.Advisor.Repositories;
+using Api.Modules.Advisor.Services;
 using Api.Modules.Inventory.Models;
 using Api.Modules.Inventory.Repositories;
 using Api.Modules.Inventory.Services;
@@ -116,11 +118,23 @@ var connectionString = builder.Configuration.GetConnectionString("Caelestia");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString ?? string.Empty));
 builder.Services.AddScoped<ISaleService, SaleService>();
+builder.Services.AddScoped<ISaleRepository, SaleRepository>();
+builder.Services.AddScoped<ISaleHistoryService, SaleHistoryService>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdvisorRepository, AdvisorRepository>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+builder.Services.AddHttpClient<IRecommendationAiClient, DeepSeekRecommendationClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 builder.Services.AddScoped<IBrandRepository, BrandRepository>();
 builder.Services.AddScoped<IBrandService, BrandService>();
 builder.Services.AddScoped<ILaptopModelRepository, LaptopModelRepository>();
 builder.Services.AddScoped<ILaptopModelService, LaptopModelService>();
+builder.Services.AddScoped<IModelImageService, ModelImageService>();
+builder.Services.AddHttpClient<IModelImageStorage, SupabaseModelImageStorage>();
 builder.Services.AddScoped<ILaptopUnitRepository, LaptopUnitRepository>();
 builder.Services.AddScoped<ILaptopUnitService, LaptopUnitService>();
 builder.Services.AddScoped<IUserProfileRepository, UserProfileRepository>();
