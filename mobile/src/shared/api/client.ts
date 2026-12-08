@@ -46,6 +46,8 @@ export function getApiErrorMessage(error: unknown): string {
     if (status === 401) return "La sesión ya no es válida. Inicia sesión de nuevo.";
     if (status === 403) return "Tu cuenta no tiene permiso para consultar el inventario.";
     if (status === 404) return "No se encontró la información solicitada.";
+    // 503 carries a specific, safe explanation (for example storage not configured).
+    if (status === 503 && typeof title === "string") return title;
     if (status && status >= 500) return "El servidor tuvo un problema. Intenta de nuevo.";
     if (typeof title === "string") return title;
     if (!error.response) {
