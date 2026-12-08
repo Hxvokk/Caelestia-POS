@@ -8,16 +8,16 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 
 - [x] Estructura separada: aplicación móvil en `mobile/` y backend en `api/`.
 - [x] Inicio/cierre de sesión y lectura del rol validado por la API para mostrar administración solo al administrador.
-- **Parcial** — Catálogo, administración, ventas, historial, dashboard y asesor están implementados. RF-21 ya permite seleccionar y subir imagen; falta probarlo contra el bucket configurado y completar la ronda manual final.
-- [ ] Completar la verificación final de todos los flujos en Expo Go; ventas depende de que haya unidades disponibles.
-- [ ] Probar la aplicación en Android conectada a la API local y a Supabase.
+- [x] Catálogo, administración, ventas, historial, asesor con comparación y rediseño completo (claro/oscuro) implementados y probados manualmente en Expo Go.
+- **Parcial** — Dashboard: implementado; falta revisar sus valores con datos del entorno.
+- [ ] Ronda manual consolidada final y evidencias para la demostración.
 
 ## Pendiente para el cierre
 
-- Configurar el bucket público `catalog-images` y `Supabase:ServiceRoleKey`; probar la carga RF-21 desde Expo Go. El cambio está dividido en [API/almacenamiento (#1)](https://github.com/Hxvokk/Caelestia-POS/pull/1) y [móvil/checklist (#2)](https://github.com/Hxvokk/Caelestia-POS/pull/2).
-- Completar la ronda manual en Expo Go para catálogo, roles, ventas, historial, dashboard y asesor. No registrar ventas durante la prueba sin unidades reales disponibles.
-- Completar la medición de extremo a extremo desde Expo Go/API/Supabase con 500 unidades; la consulta de backend con 500 fixtures en PostgreSQL temporal ya quedó bajo el límite de 3 s, pero no mide red ni el entorno Supabase.
-- Cerrar revisión de seguridad, manejo de errores externos, datos bancarios y evidencias para la demostración.
+- Pruebas contra PostgreSQL real de lo que solo se probó con fakes: alta por lote, detección de duplicados y consulta del precio máximo del asesor.
+- Medición de extremo a extremo con 500 unidades desde Expo Go/API/Supabase (la consulta de backend en PostgreSQL temporal ya cumple menos de 3 s).
+- Revisión final de seguridad, configuración, datos enviados a DeepSeek y errores visibles.
+- Fusionar la cadena de PR #3 a #8 en orden.
 
 ## Semana 1 — Definición y planeación
 
@@ -48,7 +48,7 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 - [x] **RF-07** Mostrar catálogo, detalle, búsqueda y números de serie disponibles, incluidos modelos sin unidades disponibles.
 - [x] **RF-07** Filtrar por marca, precio, procesador/chip, memoria mínima y disponibilidad.
 - [x] **RF-03–RF-06** Proporcionar pantallas móviles de administración para marcas, modelos y unidades; los permisos se validan también en backend.
-- **Parcial** — **RF-21** Selección, vista previa y carga JPEG/PNG/WebP (máximo 5 MB) implementadas; el backend valida firma y rol administrador y guarda en Supabase Storage. Falta probar con el bucket público `catalog-images` configurado.
+- [x] **RF-21** Selección, vista previa y carga JPEG/PNG/WebP (máx. 5 MB) con validación de firma y rol; verificado con el bucket público `catalog-images`.
 - [x] Probar en Android catálogo, administración de inventario/vendedores y perfil, conectados a Supabase y la API con registros reales mediante Expo Go.
 - [ ] Verificar en móvil que los datos opcionales no publicados o no aplicables queden sin especificar y no se inventen.
 - [x] Probar con modelos y números de serie reales y verificados; no usar unidades ficticias.
@@ -57,35 +57,33 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 
 - [x] **RF-09, RF-12** Calcular en backend el total a partir de las unidades y precios registrados; registrar ventas aprobadas, detalles, pago e inventario de forma transaccional.
 - [x] **RF-10** Calcular en backend el cambio para pagos en efectivo.
-- **Parcial** — **RF-11** El backend y la app ya admiten escenarios aprobados/rechazados para débito y crédito sin datos bancarios; falta verificar el flujo completo en Expo Go.
-- **Parcial** — **RF-12** Las ventas aprobadas se persisten transaccionalmente y el rechazo del backend no escribe datos; falta verificar rechazo e inventario sin cambios desde la app.
-- **Parcial** — **RF-08** La API y el carrito móvil admiten varias unidades; falta verificar agregar/quitar unidades y completar el recorrido en Expo Go.
-- [ ] **RF-08** Verificar en Expo Go el carrito móvil para agregar y quitar una o varias unidades disponibles.
-- [ ] **RF-10** Verificar en Expo Go el pago en efectivo y la captura del monto recibido.
-- [ ] **RF-11** Verificar en Expo Go la selección de aprobación/rechazo para débito y crédito, sin solicitar datos bancarios.
+- [x] **RF-11** El backend y la app ya admiten escenarios aprobados/rechazados para débito y crédito sin datos bancarios; flujo verificado en Expo Go.
+- [x] **RF-12** Las ventas aprobadas se persisten transaccionalmente y el rechazo del backend no escribe datos; verificado desde la app.
+- [x] **RF-08** La API y el carrito móvil admiten varias unidades; verificado en Expo Go.
+- [x] **RF-08** Verificado en Expo Go el carrito móvil para agregar y quitar una o varias unidades disponibles.
+- [x] **RF-10** Verificado en Expo Go el pago en efectivo y la captura del monto recibido.
+- [x] **RF-11** Verificado en Expo Go la selección de aprobación/rechazo para débito y crédito, sin solicitar datos bancarios.
 - [x] **RF-11** Implementar en backend el escenario de tarjeta rechazada y asegurar que no cree venta, pago ni cambie inventario.
-- [ ] **RF-12** Verificar en Expo Go el resultado de venta aprobada o pago rechazado.
-- **Parcial** — **RF-13** API de historial/detalle e interfaz móvil implementadas; pruebas de rol, compilación y análisis estático aprobados. Falta la prueba manual final en Expo Go.
-- [ ] **RF-13** Verificar en Expo Go historial y detalle: administrador ve todas las ventas; vendedor solo las propias.
-- [ ] **RF-12, RF-13** Verificar que pagos rechazados no aparezcan en el historial ni cambien inventario.
+- [x] **RF-12** Verificado en Expo Go el resultado de venta aprobada o pago rechazado.
+- [x] **RF-13** API de historial/detalle e interfaz móvil implementadas y verificadas manualmente en Expo Go.
+- [x] **RF-13** Verificado en Expo Go historial y detalle: administrador ve todas las ventas; vendedor solo las propias.
+- [x] **RF-12, RF-13** Verificado: que pagos rechazados no aparezcan en el historial ni cambien inventario.
 
 ## Semana 4 — Asesor de laptops
 
-- **Parcial** — **RF-15** Formulario móvil de presupuesto y necesidades implementado; falta verificación manual final.
-- **Parcial** — **RF-15** Requisitos opcionales de software, resolución, RAM, almacenamiento y GPU disponibles; los requisitos almacenados se validan y las especificaciones no registradas se señalan como limitaciones.
-- **Parcial** — **RF-16, RF-17** El backend consulta únicamente modelos existentes con unidades disponibles y dentro del presupuesto; falta validar resultados con el entorno real.
-- **Parcial** — **RF-17** DeepSeek se configura solo en el backend y solo se invoca al solicitar recomendaciones; falta prueba manual final con una clave configurada.
-- **Parcial** — **RF-17** Los IDs se restringen a candidatos elegibles por presupuesto, disponibilidad y requisitos estructurados; falta validar el flujo completo.
-- **Parcial** — **RF-16** Se presentan hasta tres modelos con datos del catálogo, coincidencias y limitaciones; falta revisión manual final.
-- **Parcial** — **RF-17** Si DeepSeek no está configurado, falla o no produce opciones válidas, se usa un ordenamiento local; sin candidatos se informa que no hay resultados.
-- **Parcial** — **RNF-11** No se envían identificadores de usuario ni números de serie; se redactan correos y teléfonos de los campos de texto antes del envío. Falta revisión manual de los datos enviados.
+- [x] **RF-15** Formulario móvil de presupuesto y necesidades, con requisitos opcionales de software, resolución, RAM, almacenamiento y GPU; el presupuesto tiene tope validado en app y API.
+- [x] **RF-16, RF-17** El backend consulta únicamente modelos con unidades disponibles y dentro del presupuesto; presenta hasta tres con coincidencias y limitaciones.
+- [x] **RF-17** DeepSeek se configura solo en el backend, se invoca bajo demanda y su respuesta se restringe a los candidatos elegibles; verificado con la clave real.
+- [x] **RF-17** Sin clave, con fallo o respuesta inválida se usa el ordenamiento local; sin candidatos se informa que no hay resultados.
+- [x] Comparación y preguntas sobre los modelos recomendados (`POST /api/advisor/compare`), con respuesta por tipo de pregunta y rechazo de temas ajenos; respaldo local incluido.
+- [x] **RNF-11** No se envían identificadores de usuario ni números de serie; se redactan correos y teléfonos de los textos.
 
 ## Semana 5 — Dashboard, pruebas e integración
 
 - **Parcial** — **RF-14** Dashboard administrativo implementado con las cuatro métricas y endpoint protegido; falta verificación manual final en Expo Go y revisar valores con datos del entorno.
 - **Parcial** — **RF-20** Cada métrica navega al historial, unidades filtradas o lista de modelos; falta verificación manual final en Expo Go.
 - **Parcial** — Hay pruebas automatizadas para API, reglas de negocio y permisos; faltan pruebas de integración en entorno Supabase y revisión final.
-- [ ] Verificar en Android los flujos completos de administrador y vendedor.
+- [x] Verificados en Android los flujos de administrador y vendedor (ventas, historial, administración, asesor).
 - **Parcial** — Pruebas automatizadas cubren respuestas fallidas/malformadas de DeepSeek y errores/configuración ausente de Supabase Storage; falta verificar errores visibles en los flujos móviles y la conexión real.
 - [ ] Preparar evidencias de ejecución y pruebas para la demostración final.
 
@@ -100,28 +98,20 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 - [x] **RNF-06** Prueba de integración con dos solicitudes concurrentes para una unidad en PostgreSQL temporal: una venta queda registrada, la otra entra en conflicto y solo hay un detalle/pago.
 - **Parcial** — Las claves se configuran en backend con User Secrets y no se exponen al cliente móvil; la búsqueda de patrones de claves en archivos versionados no encontró coincidencias. Falta revisión manual final de configuración y versionado.
 - [x] **RNF-09** Probar la aplicación en un dispositivo Android compatible con la versión de Expo utilizada.
-- **Parcial** — **RNF-10** Pruebas automatizadas cubren presupuesto, disponibilidad, requisitos estructurados y uso exclusivo de datos del catálogo; falta revisar las recomendaciones manualmente en Expo Go.
+- [x] **RNF-10** Pruebas automatizadas y revisión manual en Expo Go: las recomendaciones usan solo datos del catálogo.
 - **Parcial** — **RNF-11** Pruebas automatizadas verifican invocación bajo demanda y ausencia de números de serie en el payload; falta la verificación manual final de datos transmitidos.
-- **Parcial** — **RNF-12** La pantalla de pago ofrece resultados simulados y solo captura efectivo; la revisión del código no encontró campos de tarjeta. Falta confirmar el flujo visualmente en Expo Go.
+- [x] **RNF-12** La pantalla de pago ofrece resultados simulados y solo captura efectivo; sin campos de tarjeta, confirmado en Expo Go.
 - [x] Ejecutar pruebas automatizadas de backend y frontend después de cada módulo implementado.
 
 ## Verificación técnica más reciente
 
-Comprobaciones más recientes de esta sesión:
+Registrada el 8-12-2026:
 
-- [x] `npm run typecheck` y `npm run lint` en `mobile/`.
-- [x] `dotnet test CaelestiaPOS.sln` — 63 aprobadas y 2 pruebas PostgreSQL opt-in omitidas por defecto.
-- [x] `CAELESTIA_RUN_POSTGRES_TESTS=1 dotnet test tests/Api.Tests/Api.Tests.csproj --filter FullyQualifiedName~PostgreSqlIntegrationTests` — 2 pruebas aprobadas: doble venta concurrente y consulta de 500 unidades menor a 3 s.
-- [x] `python3 -m unittest discover -s tests` — 2 pruebas aprobadas.
-- [x] `npx expo-doctor` — 20/20 comprobaciones.
-- [x] `npx expo export --platform android`.
-- [x] Prueba integrada en dispositivo Android mediante Expo Go: sesión de administrador, catálogo, gestión de vendedores, marcas, modelos y unidades, creación/activación de vendedor, cambio de contraseña y persistencia de sesión. Verificada el 19-11-2026.
-- [x] Historial RF-13: `dotnet test CaelestiaPOS.sln` — 42 pruebas aprobadas; `npm run typecheck`, `npm run lint` y `npx expo export --platform android` aprobados. La advertencia restante de lint es solo para `.expo/types/router.d.ts`.
-- [x] Asesor RF-15–RF-17: `dotnet test CaelestiaPOS.sln` — 47 pruebas aprobadas; `npm run typecheck`, `npm run lint` y `npx expo export --platform android` aprobados. La advertencia restante de lint es solo para `.expo/types/router.d.ts`.
-- [x] RF-21: pruebas backend (53 totales), `npm run typecheck`, `npm run lint`, `npx expo-doctor` (20/20) y `npx expo export --platform android` aprobados. Lint conserva solo la advertencia generada en `.expo/types/router.d.ts`.
-- [x] Errores de DeepSeek y Supabase Storage: `dotnet test CaelestiaPOS.sln` — 63 pruebas aprobadas, incluyendo fallback/respuestas externas no exitosas.
-- [x] Seguridad de dependencias de tests: `dotnet list tests/Api.Tests/Api.Tests.csproj package --vulnerable --include-transitive` — no se reportaron paquetes vulnerables.
+- [x] `dotnet test tests/Api.Tests/Api.Tests.csproj` — 193 aprobadas, 2 de PostgreSQL optativas omitidas.
+- [x] `npx tsc --noEmit` y `npx expo lint` en `mobile/` — sin errores ni advertencias.
+- [x] Pruebas manuales en Expo Go: venta completa, historial por rol, asesor con DeepSeek real y comparación, cambio de contraseña con cierre de sesión, logos de marcas, duplicados exactos, alta por lote.
+- [ ] Repetir las pruebas PostgreSQL optativas (últimas ejecutadas en noviembre de 2026; requieren Docker/OrbStack).
 
 ## Próximo paso
 
-Configurar el bucket público `catalog-images` y `Supabase:ServiceRoleKey` en User Secrets; probar la carga RF-21 en Expo Go y después ejecutar la ronda manual consolidada. La prueba de venta requiere unidades reales disponibles; no crear ni vender datos ficticios.
+Pruebas contra PostgreSQL real del alta por lote y duplicados, revisar el dashboard con datos reales, ronda manual consolidada con evidencias y medición con 500 unidades.
