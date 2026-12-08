@@ -131,6 +131,12 @@ public sealed class RecommendationBudgetTests
 
         public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Available.Select(model => (decimal?)model.Price).Max());
+
+        public Task<IReadOnlyList<LaptopModel>> GetAvailableModelsByIdsAsync(
+            IReadOnlyCollection<long> modelIds,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<LaptopModel>>(
+                Available.Where(model => modelIds.Contains(model.Id)).ToArray());
     }
 
     private sealed class FakeRecommendationAiClient(
@@ -150,5 +156,12 @@ public sealed class RecommendationBudgetTests
             LastNeeds = needs;
             return Task.FromResult(rankedIds);
         }
+
+        public Task<ComparisonAiAnswer?> AnswerComparisonAsync(
+            string question,
+            string? needs,
+            IReadOnlyList<LaptopModel> models,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<ComparisonAiAnswer?>(null);
     }
 }

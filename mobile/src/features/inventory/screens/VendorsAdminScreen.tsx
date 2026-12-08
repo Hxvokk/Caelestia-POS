@@ -98,7 +98,7 @@ export function VendorsAdminScreen() {
       <>
         <AdminListHeader actionLabel="Nuevo vendedor" onAction={openNew} title={`Vendedores (${vendors.length})`} />
         {created === "1" ? (
-          <Text accessibilityRole="status" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: colors.success, fontSize: 13, lineHeight: 19 }}>
             Cuenta creada. Comparte la contraseña inicial por un canal seguro.
           </Text>
         ) : null}

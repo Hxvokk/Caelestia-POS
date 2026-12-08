@@ -61,7 +61,11 @@ public sealed class SupabaseModelImageStorage(
             using var response = await httpClient.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("Supabase Storage upload returned HTTP {StatusCode}.", response.StatusCode);
+                var detail = await ReadErrorDetailAsync(response, cancellationToken);
+                logger.LogWarning(
+                    "Supabase Storage upload returned HTTP {StatusCode}. {Detail}",
+                    response.StatusCode,
+                    detail);
                 return null;
             }
 
@@ -127,6 +131,22 @@ public sealed class SupabaseModelImageStorage(
         request.Headers.TryAddWithoutValidation("apikey", serviceRoleKey);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", serviceRoleKey);
         return request;
+    }
+
+    // Supabase error bodies describe the cause (for example a missing bucket) and never include secrets.
+    private static async Task<string> ReadErrorDetailAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            return body.Length > 300 ? body[..300] : body;
+        }
+        catch (HttpRequestException)
+        {
+            return string.Empty;
+        }
     }
 
     private static string Escape(string value) => Uri.EscapeDataString(value);

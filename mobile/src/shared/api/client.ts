@@ -33,9 +33,21 @@ export function getApiErrorMessage(error: unknown): string {
       error.response?.data?.title ??
       error.response?.data?.message;
 
+    // ASP.NET validation failures carry the field messages in `errors`; show the first one
+    // instead of the generic English title.
+    const validationErrors = error.response?.data?.errors;
+    if (validationErrors && typeof validationErrors === "object") {
+      const first = Object.values(validationErrors as Record<string, unknown>)
+        .flatMap((messages) => (Array.isArray(messages) ? messages : [messages]))
+        .find((message): message is string => typeof message === "string" && message.length > 0);
+      if (first) return first;
+    }
+
     if (status === 401) return "La sesión ya no es válida. Inicia sesión de nuevo.";
     if (status === 403) return "Tu cuenta no tiene permiso para consultar el inventario.";
     if (status === 404) return "No se encontró la información solicitada.";
+    // 503 carries a specific, safe explanation (for example storage not configured).
+    if (status === 503 && typeof title === "string") return title;
     if (status && status >= 500) return "El servidor tuvo un problema. Intenta de nuevo.";
     if (typeof title === "string") return title;
     if (!error.response) {

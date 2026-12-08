@@ -39,4 +39,34 @@ public sealed class AdvisorController(IRecommendationService recommendationServi
             });
         }
     }
+
+    [HttpPost("compare")]
+    [ProducesResponseType<AdvisorCompareResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<AdvisorCompareResponse>> Compare(
+        AdvisorCompareRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Question))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Escribe la pregunta para comparar los modelos.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
+        try
+        {
+            return Ok(await recommendationService.CompareAsync(request, cancellationToken));
+        }
+        catch (ComparisonModelsUnavailableException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = exception.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+    }
 }

@@ -123,6 +123,8 @@ public sealed class LaptopModelRulesTests
             Task.FromResult<Brand?>(id == brand.Id ? brand : null);
         public Task<bool> SkuExistsAsync(long brandId, string sku, long? excludedModelId, CancellationToken cancellationToken) =>
             Task.FromResult(false);
+        public Task<bool> ExactModelExistsAsync(LaptopModel candidate, long? excludedModelId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
         public Task<bool> BrandExistsAsync(long id, CancellationToken cancellationToken) =>
             Task.FromResult(id == brand.Id);
         public Task<bool> HasUnitsAsync(long modelId, CancellationToken cancellationToken) => Task.FromResult(false);

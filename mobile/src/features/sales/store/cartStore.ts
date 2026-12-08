@@ -10,6 +10,7 @@ export type CartItem = {
   serialNumber: string;
   unitPrice: number;
   imageUrl?: string | null;
+  specs?: string;
 };
 
 type CartStore = {

@@ -16,6 +16,7 @@ import {
   AdminSecondaryButton,
   AdminState,
 } from "../components/AdminAccess";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 const MAX_PER_MODEL = 200;
 
@@ -52,16 +53,28 @@ export function nextSerials(prefix: string, used: Set<string>, count: number): s
   return result;
 }
 
-function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function FilterChip({
+  label,
+  selected,
+  onPress,
+  compact = false,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  compact?: boolean;
+}) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[styles.chip, compact && styles.chipCompact, selected && styles.chipSelected]}
     >
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text style={[styles.chipText, compact && styles.chipTextCompact, selected && styles.chipTextSelected]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -125,7 +138,7 @@ export function UnitsBulkScreen() {
       if (stockFilter === "stocked" && stock === 0) return false;
       if (stockFilter === "selected" && (quantities[model.id] ?? 0) === 0) return false;
       if (!query) return true;
-      return [model.name, model.brandName, model.sku].some((value) =>
+      return [model.name, model.brandName, model.sku, model.processorOrChip].some((value) =>
         String(value ?? "").toLocaleLowerCase("es-MX").includes(query),
       );
     });
@@ -166,7 +179,7 @@ export function UnitsBulkScreen() {
     if (running) {
       return (
         <AdminLoading
-          description={`Se han creado ${running.done} de ${running.total} unidades.`}
+          description={`Registrando ${running.total} ${running.total === 1 ? "unidad" : "unidades"}. Esto puede tardar unos segundos.`}
           title="Generando unidades…"
         />
       );
@@ -228,12 +241,17 @@ export function UnitsBulkScreen() {
             <FilterChip key={name} label={name} onPress={() => setBrandFilter(name)} selected={brandFilter === name} />
           ))}
         </ScrollView>
-        <View style={styles.chipRowFixed}>
-          <FilterChip label="Todos" onPress={() => setStockFilter("all")} selected={stockFilter === "all"} />
-          <FilterChip label="Sin stock" onPress={() => setStockFilter("empty")} selected={stockFilter === "empty"} />
-          <FilterChip label="Con stock" onPress={() => setStockFilter("stocked")} selected={stockFilter === "stocked"} />
-          <FilterChip label="Seleccionados" onPress={() => setStockFilter("selected")} selected={stockFilter === "selected"} />
-        </View>
+        <ScrollView
+          horizontal
+          contentContainerStyle={styles.chipRowCompact}
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+        >
+          <FilterChip compact label="Todos" onPress={() => setStockFilter("all")} selected={stockFilter === "all"} />
+          <FilterChip compact label="Sin stock" onPress={() => setStockFilter("empty")} selected={stockFilter === "empty"} />
+          <FilterChip compact label="Con stock" onPress={() => setStockFilter("stocked")} selected={stockFilter === "stocked"} />
+          <FilterChip compact label="Seleccionados" onPress={() => setStockFilter("selected")} selected={stockFilter === "selected"} />
+        </ScrollView>
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
@@ -259,6 +277,9 @@ export function UnitsBulkScreen() {
                   <Text style={styles.brand}>{model.brandName}</Text>
                   <Text numberOfLines={2} style={styles.name}>
                     {model.name}
+                  </Text>
+                  <Text numberOfLines={2} style={styles.meta}>
+                    {formatModelSpecs(model)}
                   </Text>
                   <Text style={styles.meta}>
                     Stock actual: {stockByModel.get(model.id) ?? 0} · Próxima serie: {preview}
@@ -344,7 +365,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chipRow: { alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
-  chipRowFixed: { flexDirection: "row", flexWrap: "wrap", flexGrow: 0, gap: spacing.sm },
+  chipRowCompact: { alignItems: "center", gap: 6, paddingVertical: 2 },
   chip: {
     minHeight: 36,
     justifyContent: "center",
@@ -352,8 +373,10 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.background,
   },
+  chipCompact: { minHeight: 34, paddingHorizontal: 10 },
   chipSelected: { backgroundColor: colors.primary },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  chipTextCompact: { fontSize: 12 },
   chipTextSelected: { color: colors.onPrimary },
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   empty: { color: colors.muted, fontSize: 14, textAlign: "center", paddingVertical: spacing.lg },

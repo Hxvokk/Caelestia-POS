@@ -103,6 +103,11 @@ export function SaleResultScreen() {
                       <Text numberOfLines={2} style={styles.itemName}>
                         {item.modelName}
                       </Text>
+                      {item.specs ? (
+                        <Text numberOfLines={2} style={styles.specs}>
+                          {item.specs}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={styles.itemQty}>x1</Text>
                   </View>
@@ -227,6 +232,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   itemInfo: { flex: 1, minWidth: 0, gap: 1 },
   itemBrand: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   itemName: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  specs: { color: colors.muted, fontSize: 11, lineHeight: 15 },
   itemQty: { color: colors.muted, fontSize: 14, fontWeight: "700" },
   footer: {
     gap: spacing.sm,

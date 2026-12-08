@@ -170,8 +170,11 @@ public sealed class LaptopUnitBatchTests
     [InlineData(1, 200, true)]
     [InlineData(1, 201, false)]
     [InlineData(50, 10, true)]
-    [InlineData(51, 1, false)]
-    [InlineData(3, 167, false)]
+    [InlineData(117, 1, true)]
+    [InlineData(500, 1, true)]
+    [InlineData(501, 1, false)]
+    [InlineData(5, 200, true)]
+    [InlineData(6, 200, false)]
     [InlineData(5, 100, true)]
     public void RequestValidationEnforcesItemAndTotalLimits(int itemCount, int quantity, bool expectedValid)
     {

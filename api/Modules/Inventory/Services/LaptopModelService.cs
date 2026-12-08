@@ -43,6 +43,11 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             return (ModelWriteResult.DuplicateSku, null);
         }
 
+        if (await repository.ExactModelExistsAsync(SpecsOf(brand.Id, request), null, cancellationToken))
+        {
+            return (ModelWriteResult.DuplicateModel, null);
+        }
+
         var model = new LaptopModel
         {
             BrandId = brand.Id,
@@ -109,6 +114,11 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             && await repository.SkuExistsAsync(brand.Id, sku, model.Id, cancellationToken))
         {
             return ModelWriteResult.DuplicateSku;
+        }
+
+        if (await repository.ExactModelExistsAsync(SpecsOf(brand.Id, request), model.Id, cancellationToken))
+        {
+            return ModelWriteResult.DuplicateModel;
         }
 
         model.BrandId = brand.Id;
@@ -199,6 +209,24 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             model.ImageTermsUrl,
             model.ImageRightsStatus,
             model.CreatedAt);
+
+    // Detached candidate holding only the fields compared by the exact-duplicate rule.
+    private static LaptopModel SpecsOf(long brandId, SaveLaptopModelRequest request) =>
+        new()
+        {
+            BrandId = brandId,
+            Name = request.Name.Trim(),
+            ProcessorOrChip = request.ProcessorOrChip.Trim(),
+            CpuCores = request.CpuCores,
+            CpuThreads = request.CpuThreads,
+            UnifiedMemoryGb = request.UnifiedMemoryGb,
+            RamGb = request.RamGb,
+            StorageGb = request.StorageGb,
+            StorageType = request.StorageType.Trim(),
+            Gpu = NormalizeOptional(request.Gpu),
+            GpuType = NormalizeOptional(request.GpuType),
+            GpuVramGb = request.GpuVramGb
+        };
 
     // Unified memory only exists on Apple silicon, so it is not accepted for other brands.
     private static bool IsAppleBrand(Brand brand) =>

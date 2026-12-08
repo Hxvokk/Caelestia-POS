@@ -7,4 +7,8 @@ public interface IRecommendationService
     Task<LaptopRecommendationResponse> RecommendAsync(
         LaptopRecommendationRequest request,
         CancellationToken cancellationToken);
+
+    Task<AdvisorCompareResponse> CompareAsync(
+        AdvisorCompareRequest request,
+        CancellationToken cancellationToken);
 }

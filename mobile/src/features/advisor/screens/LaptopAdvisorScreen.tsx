@@ -22,6 +22,7 @@ import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryAp
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
+import { ComparisonPanel } from "../components/ComparisonPanel";
 import { formatPrice } from "../../sales/utils/formatPrice";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -29,6 +30,14 @@ type Phase = "form" | "loading" | "results" | "error";
 
 const NEEDS_LIMIT = 1000;
 const DEFAULT_BUDGET_CAP = 100000;
+
+/** Keeps digits and a single decimal separator. */
+function sanitizeAmount(value: string): string {
+  const cleaned = value.replace(/[^\d.,]/g, "");
+  const firstSeparator = cleaned.search(/[.,]/);
+  if (firstSeparator === -1) return cleaned;
+  return cleaned.slice(0, firstSeparator + 1) + cleaned.slice(firstSeparator + 1).replace(/[.,]/g, "");
+}
 
 function parseOptionalPositiveInteger(value: string): number | null | undefined {
   if (!value.trim()) return null;
@@ -55,6 +64,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [serviceError, setServiceError] = useState<string | null>(null);
   const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
   const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   // The budget is capped at the price of the most expensive laptop that has stock.
   useEffect(() => {
@@ -74,6 +84,23 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
       active = false;
     };
   }, []);
+
+  // Starts a fresh recommendation: clears every field, the result and the selected models.
+  const resetForm = () => {
+    setBudget("");
+    setNeeds("");
+    setSoftware("");
+    setResolution("");
+    setMinimumRam("");
+    setMinimumStorage("");
+    setRequiredGpu("");
+    setShowOptional(false);
+    setErrors({});
+    setServiceError(null);
+    setResult(null);
+    setSelectedIds([]);
+    setPhase("form");
+  };
 
   const submit = async () => {
     const parsedBudget = Number(budget.trim().replace(",", "."));
@@ -97,6 +124,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
 
     setServiceError(null);
     setResult(null);
+    setSelectedIds([]);
     setPhase("loading");
     try {
       setResult(
@@ -177,6 +205,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               </View>
             </View>
             {result.message ? <Text style={styles.muted}>{result.message}</Text> : null}
+            {hasResults ? (
+              <Text style={styles.muted}>
+                Marca con la casilla los modelos que quieras comparar o sobre los que quieras preguntar.
+              </Text>
+            ) : null}
 
             {result.recommendations.map((model) => (
               <Pressable
@@ -209,7 +242,25 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                       <Text style={styles.priceText}>{formatPrice(model.price)}</Text>
                     </View>
                   </View>
-                  <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                  <Pressable
+                    accessibilityLabel={`Seleccionar ${model.brandName} ${model.modelName} para comparar`}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selectedIds.includes(model.modelId) }}
+                    hitSlop={8}
+                    onPress={() =>
+                      setSelectedIds((current) =>
+                        current.includes(model.modelId)
+                          ? current.filter((id) => id !== model.modelId)
+                          : [...current, model.modelId],
+                      )
+                    }
+                  >
+                    <Ionicons
+                      name={selectedIds.includes(model.modelId) ? "checkbox" : "square-outline"}
+                      size={26}
+                      color={selectedIds.includes(model.modelId) ? colors.primary : colors.muted}
+                    />
+                  </Pressable>
                 </View>
                 <SpecLine icon="hardware-chip-outline" text={model.processorOrChip} />
                 <SpecLine
@@ -232,6 +283,13 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               </Pressable>
             ))}
 
+            {selectedIds.length > 0 ? (
+              <ComparisonPanel
+                models={result.recommendations.filter((model) => selectedIds.includes(model.modelId))}
+                needs={needs}
+              />
+            ) : null}
+
             <View style={styles.noteCard}>
               <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
               <View style={styles.noteCopy}>
@@ -248,7 +306,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setPhase("form")}
+              onPress={resetForm}
               style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             >
               <Ionicons name="refresh" size={21} color={colors.primary} />
@@ -279,9 +337,20 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             <TextInput
               accessibilityLabel="Presupuesto máximo en pesos mexicanos"
               keyboardType="decimal-pad"
-              maxLength={9}
+              maxLength={String(budgetCap).length + 3}
               onChangeText={(value) => {
-                setBudget(value);
+                // Keep only digits and one decimal separator; a value over the cap is set to the cap.
+                const cleaned = sanitizeAmount(value);
+                const amount = Number(cleaned.replace(",", "."));
+                if (Number.isFinite(amount) && amount > budgetCap) {
+                  setBudget(String(budgetCap));
+                  setErrors((current) => ({
+                    ...current,
+                    budget: `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`,
+                  }));
+                  return;
+                }
+                setBudget(cleaned);
                 setErrors((current) => ({ ...current, budget: undefined }));
               }}
               placeholder="Ej. 25000"

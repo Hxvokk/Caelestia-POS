@@ -28,7 +28,8 @@ public enum ModelWriteResult
     BrandNotFound,
     ModelNotFound,
     DuplicateSku,
-    UnifiedMemoryNotAllowed
+    UnifiedMemoryNotAllowed,
+    DuplicateModel
 }
 
 public enum ModelDeleteResult

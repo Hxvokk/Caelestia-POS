@@ -4,13 +4,13 @@ namespace Api.Modules.Inventory.Contracts;
 
 public sealed class CreateUnitBatchRequest : IValidatableObject
 {
-    public const int MaxItems = 50;
+    public const int MaxItems = 500;
     public const int MaxQuantityPerItem = 200;
-    public const int MaxTotalUnits = 500;
+    public const int MaxTotalUnits = 1000;
 
     [Required(ErrorMessage = "Indica al menos un modelo.")]
     [MinLength(1, ErrorMessage = "Indica al menos un modelo.")]
-    [MaxLength(MaxItems, ErrorMessage = "No se pueden incluir más de 50 modelos por lote.")]
+    [MaxLength(MaxItems, ErrorMessage = "No se pueden incluir más de 500 modelos por lote.")]
     public List<CreateUnitBatchItem> Items { get; init; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -18,7 +18,7 @@ public sealed class CreateUnitBatchRequest : IValidatableObject
         if (Items.Sum(item => (long)item.Quantity) > MaxTotalUnits)
         {
             yield return new ValidationResult(
-                "No se pueden registrar más de 500 unidades por lote.",
+                "No se pueden registrar más de 1000 unidades por lote.",
                 [nameof(Items)]);
         }
     }

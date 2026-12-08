@@ -5,6 +5,7 @@ import { getApiErrorMessage } from "../../../shared/api/client";
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopModel } from "../../../shared/api/types";
 import { useColors } from "../../../shared/config/ThemeProvider";
+import { formatModelSpecs } from "../utils/modelSpecs";
 import {
   AdminChip,
   AdminGuard,
@@ -95,7 +96,7 @@ export function ModelsAdminScreen() {
             onPress={() =>
               router.push({ pathname: "/admin/models/[id]/edit", params: { id: String(model.id) } })
             }
-            subtitle={`Marca: ${model.brandName}`}
+            subtitle={`Marca: ${model.brandName}\n${formatModelSpecs(model)}`}
             title={model.name}
           />
         ))}

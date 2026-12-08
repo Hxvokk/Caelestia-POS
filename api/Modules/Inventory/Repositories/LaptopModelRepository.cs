@@ -80,6 +80,49 @@ public sealed class LaptopModelRepository(AppDbContext dbContext) : ILaptopModel
                 && (!excludedModelId.HasValue || model.Id != excludedModelId.Value),
             cancellationToken);
 
+    public Task<bool> ExactModelExistsAsync(
+        LaptopModel candidate,
+        long? excludedModelId,
+        CancellationToken cancellationToken) =>
+        dbContext.LaptopModels.AnyAsync(ExactMatch(candidate, excludedModelId), cancellationToken);
+
+    public static System.Linq.Expressions.Expression<Func<LaptopModel, bool>> ExactMatch(
+        LaptopModel candidate,
+        long? excludedModelId)
+    {
+        // Strings compare trimmed and case-insensitive; nullable values match null to null.
+        var brandId = candidate.BrandId;
+        var name = candidate.Name.Trim().ToLower();
+        var processor = candidate.ProcessorOrChip.Trim().ToLower();
+        var cpuCores = candidate.CpuCores;
+        var cpuThreads = candidate.CpuThreads;
+        var ramGb = candidate.RamGb;
+        var unifiedMemoryGb = candidate.UnifiedMemoryGb;
+        var storageGb = candidate.StorageGb;
+        var storageType = candidate.StorageType.Trim().ToLower();
+        var gpu = candidate.Gpu?.Trim().ToLower();
+        var gpuType = candidate.GpuType?.Trim().ToLower();
+        var gpuVramGb = candidate.GpuVramGb;
+
+        return model => model.BrandId == brandId
+            && (!excludedModelId.HasValue || model.Id != excludedModelId.Value)
+            && model.Name.Trim().ToLower() == name
+            && model.ProcessorOrChip.Trim().ToLower() == processor
+            && model.CpuCores == cpuCores
+            && model.CpuThreads == cpuThreads
+            && model.RamGb == ramGb
+            && model.UnifiedMemoryGb == unifiedMemoryGb
+            && model.StorageGb == storageGb
+            && model.StorageType.Trim().ToLower() == storageType
+            && (gpu == null
+                ? model.Gpu == null
+                : model.Gpu != null && model.Gpu.Trim().ToLower() == gpu)
+            && (gpuType == null
+                ? model.GpuType == null
+                : model.GpuType != null && model.GpuType.Trim().ToLower() == gpuType)
+            && model.GpuVramGb == gpuVramGb;
+    }
+
     public Task<bool> BrandExistsAsync(long id, CancellationToken cancellationToken) =>
         dbContext.Brands.AnyAsync(brand => brand.Id == id, cancellationToken);
 

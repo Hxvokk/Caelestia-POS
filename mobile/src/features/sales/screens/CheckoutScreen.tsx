@@ -198,6 +198,11 @@ export function CheckoutScreen() {
                   <Text numberOfLines={2} style={styles.itemName}>
                     {item.modelName}
                   </Text>
+                  {item.specs ? (
+                    <Text numberOfLines={2} style={styles.specs}>
+                      {item.specs}
+                    </Text>
+                  ) : null}
                   <Text numberOfLines={1} style={styles.itemSerial}>
                     Serie: {item.serialNumber}
                   </Text>
@@ -446,6 +451,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   itemInfo: { flex: 1, minWidth: 0, gap: 1 },
   itemBrand: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   itemName: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  specs: { color: colors.muted, fontSize: 11, lineHeight: 15 },
   itemSerial: { color: colors.muted, fontSize: 11 },
   itemPriceBlock: { alignItems: "flex-end", gap: 4 },
   priceChip: {

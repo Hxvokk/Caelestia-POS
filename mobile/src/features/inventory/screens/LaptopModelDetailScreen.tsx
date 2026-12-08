@@ -20,6 +20,7 @@ import { useSessionStore } from "../../auth/store/sessionStore";
 import { MAX_CART_ITEMS, useCartStore } from "../../sales/store/cartStore";
 import { formatPrice } from "../../sales/utils/formatPrice";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
+import { formatModelSpecs } from "../utils/modelSpecs";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -125,6 +126,7 @@ export function LaptopModelDetailScreen() {
         serialNumber: unit.serialNumber,
         unitPrice: model.price,
         imageUrl: model.imageUrl,
+        specs: formatModelSpecs(model),
       });
     }
     setJustAdded(units.length);
