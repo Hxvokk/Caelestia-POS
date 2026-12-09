@@ -1,5 +1,5 @@
 # Rediseño visual «Caelestia — Celestial UI»
-Rama: feat/semana-5-integracion. Autor: Orlando Medina Guzmán. Estado: plan aprobado; Fase 1 en curso.
+Rama: feat/semana-5-integracion. Autor: Orlando Medina Guzmán. Estado: plan aprobado; Fase 1 hecha, falta validación visual.
 Documento de contexto del usuario (fuera del repo): Downloads/Caelestia_POS_Rediseno_Referencias.zip (Caelestia_POS_Contexto_Rediseno.md + capturas) y 6 referencias nuevas en Downloads (Inicio, Catálogo, Detalle, Historial, Asesor, Perfil).
 
 ## Specs
@@ -17,7 +17,7 @@ Documento de contexto del usuario (fuera del repo): Downloads/Caelestia_POS_Redi
 - S12 (usuario): "Me gusta la idea" (zoom por gestos de la única foto en el detalle).
 
 ## Tasks
-- T1 [S2-S5, S6] Fase 1 base: tokens (`surfaceElevated`, `imageSurface`, `focus`, radios y sombras) en theme.ts; componentes compartidos `SurfaceCard`, `ProductImage`, `SpecLine`, `StatusBadge` en `mobile/src/shared/ui`; sustituir las fotos de producto sueltas y las copias de SpecLine. Sin cambios de lógica. Ruta: worker. Pendiente.
+- T1 [S2-S5, S6] Fase 1 base: tokens (`surfaceElevated`, `imageSurface`, `focus`, radios y sombras) en theme.ts; componentes compartidos `SurfaceCard`, `ProductImage`, `SpecLine`, `StatusBadge` en `mobile/src/shared/ui`; sustituir las fotos de producto sueltas y las copias de SpecLine. Sin cambios de lógica. Ruta: inline (el worker no estuvo disponible dos veces: «Writer repository preparation was unavailable»). Hecho: tokens `surfaceElevated`, `imageSurface`, `focus`, `radius`, `softShadow`; `ProductImage`, `SpecLine`, `StatusBadge`, `SurfaceCard` en `shared/ui`; 10 fotos de producto y 2 copias de SpecLine sustituidas. tsc, lint y export de Android limpios; sin validar en pantalla. `StatusBadge` y `SurfaceCard` aún sin uso (se usan desde la Fase 2).
 - T2 [S1, S7] Fase 2: `ScreenHeader` orbital (SVG, sin planetas) y barra inferior con cápsula activa. Ruta: inline o worker. Pendiente.
 - T3 Fase 3: Inicio (tarjeta principal de ventas + tarjetas compactas) y esfera `AIOrb`. Pendiente.
 - T4 Fase 3b: Asesor como chat (diseño a aprobar; usa los endpoints existentes). Pendiente.
