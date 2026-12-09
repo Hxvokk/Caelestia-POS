@@ -1,5 +1,5 @@
 # Rediseño del inicio de sesión con el agujero negro
-Rama: feat/semana-5-integracion. Autor: Orlando Medina Guzmán. Estado: fase estática (3413f04) y movimiento implementados; falta validación visual del usuario.
+Rama: feat/semana-5-integracion. Autor: Orlando Medina Guzmán. Estado: fase estática, movimiento con Animated y experimento con Skia implementados; falta validación visual del usuario.
 Archivos de referencia del usuario (fuera del repo): Downloads/Caelestia_Login (instrucciones y capturas). Los fondos ya están en `mobile/assets/login/`.
 
 ## Specs
@@ -19,6 +19,7 @@ Archivos de referencia del usuario (fuera del repo): Downloads/Caelestia_Login (
 ## Tasks
 - T1 [S10] Fase estática: fondos por tema con fundido, degradados de integración, formulario con iconos y teclado. Ruta: inline. Commit: 3413f04. Hecho.
 - T2 [S1-S9, S11] Movimiento del login: brillo viajero sutil sobre el disco (sin tocar el centro oscuro), movimiento reducido, pausa con AppState, limpieza al desmontar y entrada opcional del formulario. Ruta: inline (el worker no estuvo disponible: «Writer repository preparation was unavailable»). Implementado: brillo viajero con `Animated` (native driver), movimiento reducido, pausa con AppState, entrada del formulario. No hecho: máscaras alineadas con las bandas (S2, el brillo es un resplandor suave sin máscara), estrellas (S6) ni parallax (S12). tsc y lint limpios; sin comprobar visualmente.
+- T4 [S2, S5, S9] Experimento con Skia (aprobado por el usuario: "probemos con skia a ver que tanto cambio segun como tenia que quedar el archivo md"): shader que usa la propia ilustración como máscara (luminosidad + distancia al horizonte) para mover el plasma sin tocar el centro oscuro. Ruta: inline. Dependencias: @shopify/react-native-skia, react-native-reanimated y react-native-worklets (versiones de Expo SDK 58); versión de la app 1.1.0 para que una actualización con módulos nativos no llegue a instalaciones sin ellos. Respaldo: si Skia o el shader fallan, se usa el brillo de T2. tsc, lint y export de Android limpios; sin validar en pantalla. Hecho.
 - T3 Validación visual del usuario en Expo Go (ambos temas, teclado abierto, movimiento reducido). Ruta: usuario. Pendiente.
 
 ## Log

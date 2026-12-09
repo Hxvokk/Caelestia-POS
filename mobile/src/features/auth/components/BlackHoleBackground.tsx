@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import type { ComponentType } from "react";
 import { AccretionEffects } from "./AccretionEffects";
 import { useColors, useThemePreference } from "../../../shared/config/ThemeProvider";
 
 const DARK_IMAGE = require("../../../../assets/login/fondo_oscuro.webp");
 const LIGHT_IMAGE = require("../../../../assets/login/fondo_claro.webp");
+
+// Skia is loaded defensively: an installed build without the native module, or a shader that does not
+// compile, falls back to the simple glow instead of breaking the login.
+type PlasmaFlowProps = { size: number; left: number; top: number; hole: { x: number; y: number } };
+let PlasmaFlow: ComponentType<PlasmaFlowProps> | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const plasma = require("./PlasmaFlow");
+  if (plasma.PLASMA_AVAILABLE) PlasmaFlow = plasma.PlasmaFlow;
+} catch {
+  PlasmaFlow = null;
+}
 
 // Center of the black hole inside the square illustrations, as a fraction of their side.
 const HOLE = { x: 0.61, y: 0.34 };
@@ -64,7 +77,11 @@ export function BlackHoleBackground() {
         source={DARK_IMAGE}
         style={{ position: "absolute", left, top, width: size, height: size, opacity: darkOpacity }}
       />
-      <AccretionEffects left={left} size={size} top={top} />
+      {PlasmaFlow ? (
+        <PlasmaFlow hole={HOLE} left={left} size={size} top={top} />
+      ) : (
+        <AccretionEffects left={left} size={size} top={top} />
+      )}
       <Svg height={containerHeight} style={StyleSheet.absoluteFill} width={width}>
         <Defs>
           {fade("fadeBottom", true, true)}
