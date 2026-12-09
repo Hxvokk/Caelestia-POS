@@ -44,6 +44,7 @@ export function LaptopUnitFormScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -120,7 +121,7 @@ export function LaptopUnitFormScreen() {
               disabled={isSaving || isLoading || models.length === 0}
               icon="checkmark"
               label={isSaving ? "Guardando…" : "Guardar"}
-              onPress={() => void save()}
+              onPress={() => (isEditing ? setConfirmSave(true) : void save())}
             />
             <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
           </>
@@ -180,6 +181,21 @@ export function LaptopUnitFormScreen() {
           />
         ) : null}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isSaving}
+        busyLabel="Guardando…"
+        confirmLabel="Guardar"
+        icon="checkmark"
+        message={`Se actualizarán los datos de la unidad "{unit?.serialNumber ?? serialNumber}".`}
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={() => {
+          setConfirmSave(false);
+          void save();
+        }}
+        title="¿Guardar los cambios?"
+        tone="primary"
+        visible={confirmSave}
+      />
       <AdminConfirmModal
         busy={isDeleting}
         message={`Se eliminará la unidad "${unit?.serialNumber ?? ""}". Esta acción no se puede deshacer.`}

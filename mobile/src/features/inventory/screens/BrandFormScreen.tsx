@@ -45,6 +45,7 @@ export function BrandFormScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
   const [isLoadingBrand, setIsLoadingBrand] = useState(brandId !== null);
 
   useEffect(() => {
@@ -172,7 +173,7 @@ export function BrandFormScreen() {
                 disabled={isSaving || (isEditing && !brand)}
                 icon="checkmark"
                 label={isSaving ? "Guardando…" : "Guardar"}
-                onPress={() => void save()}
+                onPress={() => (isEditing ? setConfirmSave(true) : void save())}
               />
             </View>
           </View>
@@ -234,6 +235,21 @@ export function BrandFormScreen() {
           />
         ) : null}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isSaving}
+        busyLabel="Guardando…"
+        confirmLabel="Guardar"
+        icon="checkmark"
+        message={`Se actualizarán los datos de la marca "{brand?.name ?? name}".`}
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={() => {
+          setConfirmSave(false);
+          void save();
+        }}
+        title="¿Guardar los cambios?"
+        tone="primary"
+        visible={confirmSave}
+      />
       <AdminConfirmModal
         busy={isDeleting}
         message={`Se eliminará la marca "${brand?.name ?? ""}". Esta acción no se puede deshacer.`}

@@ -127,6 +127,7 @@ export function LaptopModelFormScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
   const effectiveModelId = modelId ?? persistedModelId;
   const selectedBrand = brands.find((brand) => String(brand.id) === values.brandId);
   const isApple = /apple/i.test(selectedBrand?.name ?? "");
@@ -290,7 +291,7 @@ export function LaptopModelFormScreen() {
               disabled={isSaving || isLoading || brands.length === 0}
               icon="checkmark"
               label={isSaving ? "Guardando…" : "Guardar"}
-              onPress={() => void save()}
+              onPress={() => (isEditing ? setConfirmSave(true) : void save())}
             />
             <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
           </>
@@ -421,6 +422,21 @@ export function LaptopModelFormScreen() {
           />
         ) : null}
       </AdminPage>
+      <AdminConfirmModal
+        busy={isSaving}
+        busyLabel="Guardando…"
+        confirmLabel="Guardar"
+        icon="checkmark"
+        message={`Se actualizarán los datos del modelo "{model?.name ?? values.name}".`}
+        onCancel={() => setConfirmSave(false)}
+        onConfirm={() => {
+          setConfirmSave(false);
+          void save();
+        }}
+        title="¿Guardar los cambios?"
+        tone="primary"
+        visible={confirmSave}
+      />
       <AdminConfirmModal
         busy={isDeleting}
         message={`Se eliminará el modelo "${model?.name ?? ""}". Esta acción no se puede deshacer.`}
