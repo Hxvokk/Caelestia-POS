@@ -14,7 +14,6 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 
 ## Pendiente para el cierre
 
-- Medición de extremo a extremo con 500 unidades desde Expo Go/API/Supabase (la consulta de backend en PostgreSQL temporal ya cumple menos de 3 s).
 - Revisión final de seguridad, configuración, datos enviados a DeepSeek y errores visibles.
 - Fusionar la cadena de PR #3 a #8 en orden.
 
@@ -92,7 +91,7 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 - **Parcial** — **RNF-04, RNF-08** La app tiene formularios validados, estados de carga y mensajes de error en los flujos existentes; falta cubrir las pantallas aún pendientes.
 - [x] **RNF-03** Las contraseñas se gestionan con Supabase Auth y no se guardan en las tablas comerciales.
 - [x] La API se ejecuta localmente durante el desarrollo; no desplegarla públicamente en esta etapa.
-- **Parcial** — **RNF-01** La consulta backend de 500 unidades sintéticas en PostgreSQL temporal cumple el objetivo menor a 3 s; falta medir la respuesta de extremo a extremo con Expo Go/API/Supabase.
+- [x] **RNF-01** Listar 500 unidades sintéticas en PostgreSQL (Testcontainers/OrbStack) tarda menos de 3 s; prueba automática aprobada el 8-12-2026. No se midió de extremo a extremo desde el celular: en el uso real el inventario no se carga de una sola vez.
 - [x] **RNF-02** Mantener la API local para esta etapa; si se prepara una demostración desplegada, exigir HTTPS.
 - [x] **RNF-06** Prueba de integración con dos solicitudes concurrentes para una unidad en PostgreSQL temporal: una venta queda registrada, la otra entra en conflicto y solo hay un detalle/pago.
 - **Parcial** — Las claves se configuran en backend con User Secrets y no se exponen al cliente móvil; la búsqueda de patrones de claves en archivos versionados no encontró coincidencias. Falta revisión manual final de configuración y versionado.
@@ -113,4 +112,4 @@ Registrada el 8-12-2026:
 
 ## Próximo paso
 
-Ronda manual consolidada con evidencias y medición con 500 unidades.
+Ronda manual consolidada con evidencias (pendiente por decisión del usuario) y revisión final de seguridad.
