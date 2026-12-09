@@ -43,13 +43,7 @@ CREATE TABLE public.modelos_laptop (
     nivel_cpu VARCHAR(20),
     nivel_gpu VARCHAR(20),
     precio NUMERIC(12, 2) NOT NULL,
-    fuente_precio TEXT,
-    fecha_consulta_precio DATE,
-    fuente_especificaciones TEXT,
     imagen_url TEXT,
-    fuente_imagen_url TEXT,
-    terminos_imagen_url TEXT,
-    estado_permiso_imagen VARCHAR(30) NOT NULL DEFAULT 'no_confirmado',
     creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT ck_modelos_laptop_nucleos_cpu
         CHECK (nucleos_cpu IS NULL OR nucleos_cpu > 0),
@@ -69,8 +63,6 @@ CREATE TABLE public.modelos_laptop (
         CHECK (nivel_cpu IS NULL OR nivel_cpu IN ('básico', 'medio', 'alto')),
     CONSTRAINT ck_modelos_laptop_nivel_gpu
         CHECK (nivel_gpu IS NULL OR nivel_gpu IN ('básico', 'medio', 'alto')),
-    CONSTRAINT ck_modelos_laptop_estado_permiso_imagen
-        CHECK (estado_permiso_imagen IN ('no_confirmado', 'permiso_confirmado', 'licencia_abierta')),
     CONSTRAINT ck_modelos_laptop_precio
         CHECK (precio > 0)
 );

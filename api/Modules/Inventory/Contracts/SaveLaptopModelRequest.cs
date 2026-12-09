@@ -58,21 +58,5 @@ public sealed class SaveLaptopModelRequest
     public decimal Price { get; init; }
 
     [Url]
-    public string? PriceSourceUrl { get; init; }
-
-    public DateOnly? PriceCheckedOn { get; init; }
-
-    public string? SpecificationsSource { get; init; }
-
-    [Url]
     public string? ImageUrl { get; init; }
-
-    [Url]
-    public string? ImageSourceUrl { get; init; }
-
-    [Url]
-    public string? ImageTermsUrl { get; init; }
-
-    [RegularExpression("^(no_confirmado|permiso_confirmado|licencia_abierta)$")]
-    public string ImageRightsStatus { get; init; } = "no_confirmado";
 }

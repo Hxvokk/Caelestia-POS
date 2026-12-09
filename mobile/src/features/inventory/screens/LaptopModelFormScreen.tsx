@@ -250,13 +250,7 @@ export function LaptopModelFormScreen() {
       cpuLevel: form.cpuLevel,
       gpuLevel: form.gpuLevel,
       price: Number(form.price),
-      priceSourceUrl: model?.priceSourceUrl ?? null,
-      priceCheckedOn: model?.priceCheckedOn ?? null,
-      specificationsSource: model?.specificationsSource ?? null,
       imageUrl: model?.imageUrl ?? null,
-      imageSourceUrl: model?.imageSourceUrl ?? null,
-      imageTermsUrl: model?.imageTermsUrl ?? null,
-      imageRightsStatus: model?.imageRightsStatus ?? "no_confirmado",
     };
 
     setIsSaving(true);
@@ -278,7 +272,6 @@ export function LaptopModelFormScreen() {
           ? {
               ...current,
               imageUrl: imageResponse.imageUrl,
-              imageRightsStatus: imageResponse.imageRightsStatus,
             }
           : current);
         setSelectedImage(null);

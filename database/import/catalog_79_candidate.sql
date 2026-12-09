@@ -2,6 +2,7 @@
 -- 79 filas con hyperlink de ficha oficial; revisar antes de ejecutar.
 -- No crea unidades ni números de serie. Imágenes solo como enlaces externos.
 -- Permiso para reutilizar imágenes NO confirmado. Requiere database/migrations/002_add_laptop_catalog_metadata.sql.
+-- AVISO: este archivo ya se ejecutó y usa columnas que la migración 004 eliminó; no volver a correrlo tal cual.
 
 BEGIN;
 

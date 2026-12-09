@@ -10,7 +10,7 @@ public enum ModelImageWriteResult
     StorageUnavailable
 }
 
-public sealed record ModelImageResponse(string ImageUrl, string ImageRightsStatus);
+public sealed record ModelImageResponse(string ImageUrl);
 
 public interface IModelImageService
 {

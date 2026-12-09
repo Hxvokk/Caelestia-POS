@@ -19,11 +19,5 @@ public sealed record LaptopModelResponse(
     string? CpuLevel,
     string? GpuLevel,
     decimal Price,
-    string? PriceSourceUrl,
-    DateOnly? PriceCheckedOn,
-    string? SpecificationsSource,
     string? ImageUrl,
-    string? ImageSourceUrl,
-    string? ImageTermsUrl,
-    string ImageRightsStatus,
     DateTimeOffset CreatedAt);

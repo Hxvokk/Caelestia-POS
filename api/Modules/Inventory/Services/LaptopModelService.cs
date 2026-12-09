@@ -67,13 +67,7 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             CpuLevel = NormalizeOptional(request.CpuLevel),
             GpuLevel = NormalizeOptional(request.GpuLevel),
             Price = request.Price,
-            PriceSourceUrl = NormalizeOptional(request.PriceSourceUrl),
-            PriceCheckedOn = request.PriceCheckedOn,
-            SpecificationsSource = NormalizeOptional(request.SpecificationsSource),
-            ImageUrl = NormalizeOptional(request.ImageUrl),
-            ImageSourceUrl = NormalizeOptional(request.ImageSourceUrl),
-            ImageTermsUrl = NormalizeOptional(request.ImageTermsUrl),
-            ImageRightsStatus = request.ImageRightsStatus
+            ImageUrl = NormalizeOptional(request.ImageUrl)
         };
 
         try
@@ -138,13 +132,7 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
         model.CpuLevel = NormalizeOptional(request.CpuLevel);
         model.GpuLevel = NormalizeOptional(request.GpuLevel);
         model.Price = request.Price;
-        model.PriceSourceUrl = NormalizeOptional(request.PriceSourceUrl);
-        model.PriceCheckedOn = request.PriceCheckedOn;
-        model.SpecificationsSource = NormalizeOptional(request.SpecificationsSource);
         model.ImageUrl = NormalizeOptional(request.ImageUrl);
-        model.ImageSourceUrl = NormalizeOptional(request.ImageSourceUrl);
-        model.ImageTermsUrl = NormalizeOptional(request.ImageTermsUrl);
-        model.ImageRightsStatus = request.ImageRightsStatus;
 
         try
         {
@@ -201,13 +189,7 @@ public sealed class LaptopModelService(ILaptopModelRepository repository) : ILap
             model.CpuLevel,
             model.GpuLevel,
             model.Price,
-            model.PriceSourceUrl,
-            model.PriceCheckedOn,
-            model.SpecificationsSource,
             model.ImageUrl,
-            model.ImageSourceUrl,
-            model.ImageTermsUrl,
-            model.ImageRightsStatus,
             model.CreatedAt);
 
     // Detached candidate holding only the fields compared by the exact-duplicate rule.

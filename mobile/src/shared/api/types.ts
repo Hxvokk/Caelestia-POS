@@ -17,13 +17,7 @@ export type LaptopModel = {
   cpuLevel: string | null;
   gpuLevel: string | null;
   price: number;
-  priceSourceUrl: string | null;
-  priceCheckedOn: string | null;
-  specificationsSource: string | null;
   imageUrl: string | null;
-  imageSourceUrl: string | null;
-  imageTermsUrl: string | null;
-  imageRightsStatus: "no_confirmado" | "permiso_confirmado" | "licencia_abierta";
   createdAt: string;
 };
 

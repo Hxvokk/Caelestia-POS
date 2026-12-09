@@ -58,9 +58,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 table.HasCheckConstraint("ck_modelos_laptop_hilos_positivos", "hilos_cpu IS NULL OR hilos_cpu > 0");
                 table.HasCheckConstraint("ck_modelos_laptop_ram_positiva", "ram_gb IS NULL OR ram_gb > 0");
                 table.HasCheckConstraint("ck_modelos_laptop_vram_positiva", "gpu_vram_gb IS NULL OR gpu_vram_gb > 0");
-                table.HasCheckConstraint(
-                    "ck_modelos_laptop_estado_permiso_imagen",
-                    "estado_permiso_imagen IN ('no_confirmado', 'permiso_confirmado', 'licencia_abierta')");
             });
 
             entity.HasKey(model => model.Id);
@@ -81,17 +78,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(model => model.CpuLevel).HasColumnName("nivel_cpu").HasMaxLength(20);
             entity.Property(model => model.GpuLevel).HasColumnName("nivel_gpu").HasMaxLength(20);
             entity.Property(model => model.Price).HasColumnName("precio").HasPrecision(12, 2).IsRequired();
-            entity.Property(model => model.PriceSourceUrl).HasColumnName("fuente_precio");
-            entity.Property(model => model.PriceCheckedOn).HasColumnName("fecha_consulta_precio");
-            entity.Property(model => model.SpecificationsSource).HasColumnName("fuente_especificaciones");
             entity.Property(model => model.ImageUrl).HasColumnName("imagen_url");
-            entity.Property(model => model.ImageSourceUrl).HasColumnName("fuente_imagen_url");
-            entity.Property(model => model.ImageTermsUrl).HasColumnName("terminos_imagen_url");
-            entity.Property(model => model.ImageRightsStatus)
-                .HasColumnName("estado_permiso_imagen")
-                .HasMaxLength(30)
-                .HasDefaultValue("no_confirmado")
-                .IsRequired();
             entity.Property(model => model.CreatedAt).HasColumnName("creado_en").HasDefaultValueSql("now()");
             entity.HasIndex(model => new { model.BrandId, model.Sku })
                 .IsUnique()

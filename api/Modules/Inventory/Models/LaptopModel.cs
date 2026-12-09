@@ -36,19 +36,7 @@ public sealed class LaptopModel
 
     public decimal Price { get; set; }
 
-    public string? PriceSourceUrl { get; set; }
-
-    public DateOnly? PriceCheckedOn { get; set; }
-
-    public string? SpecificationsSource { get; set; }
-
     public string? ImageUrl { get; set; }
-
-    public string? ImageSourceUrl { get; set; }
-
-    public string? ImageTermsUrl { get; set; }
-
-    public string ImageRightsStatus { get; set; } = "no_confirmado";
 
     public DateTimeOffset CreatedAt { get; set; }
 

@@ -66,7 +66,7 @@ public sealed class ModelImageService(
 
         return (
             ModelImageWriteResult.Success,
-            new ModelImageResponse(model.ImageUrl, model.ImageRightsStatus));
+            new ModelImageResponse(model.ImageUrl));
     }
 
     private static bool TryGetStoredObjectPath(string? imageUrl, out string objectPath)
