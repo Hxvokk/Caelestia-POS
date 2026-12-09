@@ -40,7 +40,8 @@ half4 main(float2 xy) {
   c.rgb += tint * texture * pass * mask * 0.16;
   return c;
 }
-`, (error) => console.warn("[PlasmaFlow] el shader no compila:", error));
+`);
+if (!SOURCE) console.warn("[PlasmaFlow] el shader no compila (Skia devolvió null).");
 
 /** False when the runtime shader could not be compiled; the caller then uses the simpler effect. */
 export const PLASMA_AVAILABLE = SOURCE !== null;
