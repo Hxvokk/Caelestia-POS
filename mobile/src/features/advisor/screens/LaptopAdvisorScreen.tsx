@@ -32,11 +32,13 @@ const NEEDS_LIMIT = 1000;
 const DEFAULT_BUDGET_CAP = 100000;
 
 /** Keeps digits and a single decimal separator. */
+// The budget is stored as plain digits (whole pesos) and shown with thousands separators: 70000 -> 70,000.
 function sanitizeAmount(value: string): string {
-  const cleaned = value.replace(/[^\d.,]/g, "");
-  const firstSeparator = cleaned.search(/[.,]/);
-  if (firstSeparator === -1) return cleaned;
-  return cleaned.slice(0, firstSeparator + 1) + cleaned.slice(firstSeparator + 1).replace(/[.,]/g, "");
+  return value.replace(/\D/g, "").replace(/^0+/, "");
+}
+
+function formatAmountInput(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 function parseOptionalPositiveInteger(value: string): number | null | undefined {
@@ -103,7 +105,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   };
 
   const submit = async () => {
-    const parsedBudget = Number(budget.trim().replace(",", "."));
+    const parsedBudget = Number(budget);
     const parsedRam = parseOptionalPositiveInteger(minimumRam);
     const parsedStorage = parseOptionalPositiveInteger(minimumStorage);
     const nextErrors: typeof errors = {};
@@ -336,12 +338,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             <Text style={styles.currency}>$</Text>
             <TextInput
               accessibilityLabel="Presupuesto máximo en pesos mexicanos"
-              keyboardType="decimal-pad"
-              maxLength={String(budgetCap).length + 3}
+              keyboardType="number-pad"
               onChangeText={(value) => {
-                // Keep only digits and one decimal separator; a value over the cap is set to the cap.
+                // Keep only digits; a value over the cap is set to the cap.
                 const cleaned = sanitizeAmount(value);
-                const amount = Number(cleaned.replace(",", "."));
+                const amount = Number(cleaned);
                 if (Number.isFinite(amount) && amount > budgetCap) {
                   setBudget(String(budgetCap));
                   setErrors((current) => ({
@@ -353,10 +354,10 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                 setBudget(cleaned);
                 setErrors((current) => ({ ...current, budget: undefined }));
               }}
-              placeholder="Ej. 25000"
+              placeholder="Ej. 25,000"
               placeholderTextColor={colors.muted}
               style={styles.input}
-              value={budget}
+              value={formatAmountInput(budget)}
             />
             {budget ? (
               <Pressable
