@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Text } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
@@ -6,6 +6,7 @@ import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryAp
 import type { LaptopModel } from "../../../shared/api/types";
 import { useColors } from "../../../shared/config/ThemeProvider";
 import { formatModelSpecs } from "../utils/modelSpecs";
+import { AdminBrandChips, AdminSearchBox } from "../components/AdminListFilters";
 import {
   AdminChip,
   AdminGuard,
@@ -24,6 +25,23 @@ export function ModelsAdminScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [search, setSearch] = useState("");
+  const [brandFilter, setBrandFilter] = useState<string | null>(null);
+
+  const brandNames = useMemo(
+    () => [...new Set(models.map((model) => model.brandName))].sort((a, b) => a.localeCompare(b, "es")),
+    [models],
+  );
+  const visibleModels = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("es-MX");
+    return models.filter((model) => {
+      if (brandFilter !== null && model.brandName !== brandFilter) return false;
+      if (!query) return true;
+      return `${model.brandName} ${model.name} ${model.sku ?? ""} ${model.processorOrChip}`
+        .toLocaleLowerCase("es-MX")
+        .includes(query);
+    });
+  }, [models, search, brandFilter]);
 
   const loadModels = useCallback(async () => {
     setIsLoading(true);
@@ -81,13 +99,25 @@ export function ModelsAdminScreen() {
     }
     return (
       <>
-        <AdminListHeader actionLabel="Nuevo modelo" onAction={openNew} title={`Modelos (${models.length})`} />
+        <AdminListHeader actionLabel="Nuevo modelo" onAction={openNew} title={`Modelos (${visibleModels.length})`} />
+        <AdminSearchBox
+          accessibilityLabel="Buscar modelo"
+          onChangeText={setSearch}
+          placeholder="Buscar por modelo, marca o SKU"
+          value={search}
+        />
+        <AdminBrandChips onSelect={setBrandFilter} options={brandNames} selected={brandFilter} />
         {error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger }}>
             {error}
           </Text>
         ) : null}
-        {models.map((model) => (
+        {visibleModels.length === 0 ? (
+          <Text style={{ color: colors.muted, textAlign: "center" }}>
+            No hay modelos que coincidan con la búsqueda.
+          </Text>
+        ) : null}
+        {visibleModels.map((model) => (
           <AdminListRow
             key={model.id}
             badge={<AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />}
