@@ -29,12 +29,13 @@ export function BlackHoleBackground() {
     }).start();
   }, [scheme, darkOpacity]);
 
-  // Proportional scaling (never stretched); the hole sits at about 70% of the width, near the top.
-  const size = Math.min(Math.max(width * 1.3, 480), 780);
-  const left = width * 0.7 - HOLE.x * size;
-  const holeY = Math.min(Math.max(height * 0.17, 110), 200);
+  // Proportional scaling (never stretched). The hole sits near the top right, like the approved mockup,
+  // so the disk does not run behind the title and description on narrow screens.
+  const size = Math.min(Math.max(width * 0.95, 380), 700);
+  const left = width * 0.74 - HOLE.x * size;
+  const holeY = Math.min(Math.max(height * 0.14, 90), 170);
   const top = holeY - HOLE.y * size;
-  const containerHeight = Math.min(size * 0.82, height * 0.62);
+  const containerHeight = Math.min(size * 0.82, height * 0.55);
   const edge = size * 0.2;
 
   const fade = (id: string, vertical: boolean, reverse: boolean) => (
