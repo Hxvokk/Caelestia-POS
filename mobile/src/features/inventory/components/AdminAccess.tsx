@@ -199,6 +199,7 @@ export function AdminListRow({
   specs,
   eyebrow,
   badge,
+  footer,
   right,
   onPress,
 }: {
@@ -212,13 +213,15 @@ export function AdminListRow({
   specs?: { icon: AdminIcon; text: string }[];
   /** Small label shown above the title, e.g. the brand. */
   eyebrow?: string;
+  /** Full-width block under the row, e.g. a stats box. */
+  footer?: ReactNode;
   badge?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const content = (
+  const main = (
     <>
       <View
         style={[
@@ -258,12 +261,20 @@ export function AdminListRow({
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : null)}
     </>
   );
-  if (!onPress) return <View style={styles.listRow}>{content}</View>;
+  const content = footer ? (
+    <>
+      <View style={styles.rowMain}>{main}</View>
+      {footer}
+    </>
+  ) : (
+    main
+  );
+  if (!onPress) return <View style={[styles.listRow, footer ? styles.listRowStacked : null]}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.listRow, footer ? styles.listRowStacked : null, pressed && styles.pressed]}
     >
       {content}
     </Pressable>
@@ -722,6 +733,8 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     lineHeight: 21,
     textAlign: "center",
   },
+  rowMain: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  listRowStacked: { flexDirection: "column", alignItems: "stretch" },
   listRow: {
     flexDirection: "row",
     alignItems: "center",

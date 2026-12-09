@@ -124,12 +124,9 @@ export function ModelsAdminScreen() {
         {visibleModels.map((model) => (
           <AdminListRow
             key={model.id}
-            badge={
+            footer={
               <AdminStatsBox
-                stats={[
-                  { label: "Stock actual", value: String(unitCounts.get(model.id)?.available ?? 0) },
-                  { label: "Vendidas", value: String(unitCounts.get(model.id)?.sold ?? 0) },
-                ]}
+                stats={[{ label: "Stock actual", value: String(unitCounts.get(model.id)?.available ?? 0) }]}
               />
             }
             eyebrow={model.brandName}
