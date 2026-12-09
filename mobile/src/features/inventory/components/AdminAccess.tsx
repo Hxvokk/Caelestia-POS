@@ -171,6 +171,24 @@ export function AdminHero({
   );
 }
 
+/** Compact block with labeled figures, e.g. "Stock actual" and its count, separated by thin lines. */
+export function AdminStatsBox({ stats }: { stats: { label: string; value: string }[] }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.statsBox}>
+      {stats.map((stat, index) => (
+        <View key={stat.label} style={styles.statsCellWrap}>
+          {index > 0 ? <View style={styles.statsDivider} /> : null}
+          <View style={styles.statsCell}>
+            <Text style={styles.statsLabel}>{stat.label}</Text>
+            <Text style={styles.statsValue}>{stat.value}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function AdminListRow({
   icon,
   imageUrl,
@@ -731,6 +749,17 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   rowImageBox: { overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   rowImageLarge: { width: 84, height: 104, borderRadius: 12 },
   rowImage: { width: "100%", height: "100%" },
+  statsBox: {
+    flexDirection: "row",
+    paddingVertical: spacing.sm,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  statsCellWrap: { flex: 1, flexDirection: "row", alignItems: "center" },
+  statsDivider: { width: 1, alignSelf: "stretch", backgroundColor: colors.border },
+  statsCell: { flex: 1, alignItems: "center", gap: 2 },
+  statsLabel: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+  statsValue: { color: colors.text, fontSize: 15, fontWeight: "800" },
   rowBadge: { marginTop: spacing.sm },
   rowCopy: { flex: 1, minWidth: 0, gap: 3 },
   chip: { alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: 10 },

@@ -7,7 +7,6 @@ import type { LaptopModel } from "../../../shared/api/types";
 import { useColors } from "../../../shared/config/ThemeProvider";
 import { AdminBrandChips, AdminSearchBox } from "../components/AdminListFilters";
 import {
-  AdminChip,
   AdminGuard,
   AdminListHeader,
   AdminListRow,
@@ -15,12 +14,13 @@ import {
   AdminPage,
   AdminPrimaryButton,
   AdminState,
+  AdminStatsBox,
 } from "../components/AdminAccess";
 
 export function ModelsAdminScreen() {
   const colors = useColors();
   const [models, setModels] = useState<LaptopModel[]>([]);
-  const [unitCounts, setUnitCounts] = useState<Map<number, number>>(new Map());
+  const [unitCounts, setUnitCounts] = useState<Map<number, { available: number; sold: number }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -46,8 +46,13 @@ export function ModelsAdminScreen() {
     setIsLoading(true);
     try {
       const [nextModels, units] = await Promise.all([getLaptopModels(), getLaptopUnits()]);
-      const counts = new Map<number, number>();
-      for (const unit of units) counts.set(unit.modelId, (counts.get(unit.modelId) ?? 0) + 1);
+      const counts = new Map<number, { available: number; sold: number }>();
+      for (const unit of units) {
+        const current = counts.get(unit.modelId) ?? { available: 0, sold: 0 };
+        if (unit.status === "disponible") current.available += 1;
+        else current.sold += 1;
+        counts.set(unit.modelId, current);
+      }
       setModels(nextModels);
       setUnitCounts(counts);
       setError(null);
@@ -119,7 +124,14 @@ export function ModelsAdminScreen() {
         {visibleModels.map((model) => (
           <AdminListRow
             key={model.id}
-            badge={<AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />}
+            badge={
+              <AdminStatsBox
+                stats={[
+                  { label: "Stock actual", value: String(unitCounts.get(model.id)?.available ?? 0) },
+                  { label: "Vendidas", value: String(unitCounts.get(model.id)?.sold ?? 0) },
+                ]}
+              />
+            }
             eyebrow={model.brandName}
             icon="laptop-outline"
             imageUrl={model.imageUrl}
