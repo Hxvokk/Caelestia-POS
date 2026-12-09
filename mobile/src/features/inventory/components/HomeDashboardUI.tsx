@@ -20,8 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 
-/** Logo + wordmark. `textColor` lets screens without the navy header (like the login) set their own text color. */
-export function CaelestiaBrand({ textColor }: { textColor?: string } = {}) {
+/** Logo + wordmark. `textColor` and `accentColor` let screens without the navy header (like the login) set their own colors. */
+export function CaelestiaBrand({ textColor, accentColor }: { textColor?: string; accentColor?: string } = {}) {
   const styles = useThemedStyles(createStyles);
   return (
     <View accessibilityLabel="Caelestia POS" accessible style={styles.brandLockup}>
@@ -63,7 +63,7 @@ export function CaelestiaBrand({ textColor }: { textColor?: string } = {}) {
         </G>
       </Svg>
       <Text numberOfLines={1} style={[styles.brand, textColor ? { color: textColor } : null]}>
-        Caelestia <Text style={styles.brandAccent}>POS</Text>
+        Caelestia <Text style={[styles.brandAccent, accentColor ? { color: accentColor } : null]}>POS</Text>
       </Text>
     </View>
   );

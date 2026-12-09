@@ -6,7 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 import { spacing } from "../../../shared/config/theme";
-import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { useColors, useThemePreference, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { supabase } from "../../../shared/auth/supabase";
 import { CaelestiaBrand } from "../../inventory/components/HomeDashboardUI";
 import { BlackHoleBackground } from "../components/BlackHoleBackground";
@@ -25,6 +25,7 @@ export function SignInScreen() {
   const styles = useThemedStyles(createStyles);
   const { height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
+  const { scheme } = useThemePreference();
   const [entry] = useState(() => new Animated.Value(0));
 
   // Short fade-and-rise of the form; it never blocks touches and is skipped with reduced motion.
@@ -93,7 +94,10 @@ export function SignInScreen() {
           >
             <View style={styles.brand}>
               <View style={styles.logoRow}>
-                <CaelestiaBrand textColor={colors.text} />
+                <CaelestiaBrand
+                  accentColor={scheme === "light" ? colors.primary : undefined}
+                  textColor={colors.text}
+                />
               </View>
               <Text style={styles.title}>Inicia sesión</Text>
               <Text style={styles.subtitle}>
