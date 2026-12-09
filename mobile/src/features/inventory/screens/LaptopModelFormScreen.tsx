@@ -84,6 +84,26 @@ const emptyValues: ModelFormValues = {
   price: "",
 };
 
+// Fields the schema allows to be empty but the form requires: the processor and memory data and the GPU.
+function missingSpecErrors(values: ModelFormValues, isApple: boolean): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!values.cpuCores.trim()) result.cpuCores = "Indica los núcleos de CPU.";
+  if (!values.cpuThreads.trim()) result.cpuThreads = "Indica los hilos de CPU.";
+  if (isApple) {
+    if (!values.unifiedMemoryGb.trim()) result.unifiedMemoryGb = "Indica la memoria unificada.";
+  } else if (!values.ramGb.trim()) {
+    result.ramGb = "Indica la RAM.";
+  }
+  if (!values.gpu.trim()) result.gpu = "Indica la GPU.";
+  if (requiresVram(values) && !values.gpuVramGb.trim()) result.gpuVramGb = "Indica la VRAM de la GPU.";
+  return result;
+}
+
+// An integrated GPU shares system memory, so only dedicated and hybrid GPUs need their own VRAM.
+function requiresVram(values: ModelFormValues): boolean {
+  return values.gpuType === "dedicada" || values.gpuType === "híbrida";
+}
+
 function optionalNumber(value: string): number | null {
   return value.trim() ? Number(value) : null;
 }
@@ -190,10 +210,11 @@ export function LaptopModelFormScreen() {
 
   const errors = useMemo(() => {
     const result = modelFormSchema.safeParse(values);
-    return result.success ? {} : Object.fromEntries(
+    const schemaErrors = result.success ? {} : Object.fromEntries(
       result.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
     ) as Record<string, string>;
-  }, [values]);
+    return { ...missingSpecErrors(values, isApple), ...schemaErrors };
+  }, [values, isApple]);
 
   const setField = <K extends keyof ModelFormValues>(key: K, value: ModelFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -203,6 +224,11 @@ export function LaptopModelFormScreen() {
     const result = modelFormSchema.safeParse(values);
     if (!result.success) {
       setValidationMessage(result.error.issues[0]?.message ?? "Revisa los datos del formulario.");
+      return;
+    }
+    const missing = Object.values(missingSpecErrors(values, isApple));
+    if (missing.length > 0) {
+      setValidationMessage(missing[0]);
       return;
     }
 
@@ -363,15 +389,15 @@ export function LaptopModelFormScreen() {
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Procesador y memoria</Text>
-          <AdminField label="Núcleos de CPU" keyboardType="number-pad" value={values.cpuCores} onChangeText={(value) => setField("cpuCores", value)} />
+          <AdminField required label="Núcleos de CPU" keyboardType="number-pad" value={values.cpuCores} onChangeText={(value) => setField("cpuCores", value)} />
           {errors.cpuCores ? <Text style={{ color: colors.danger }}>{errors.cpuCores}</Text> : null}
-          <AdminField label="Hilos de CPU" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
+          <AdminField required label="Hilos de CPU" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
           {errors.cpuThreads ? <Text style={{ color: colors.danger }}>{errors.cpuThreads}</Text> : null}
-          <AdminField label="RAM en GB" keyboardType="number-pad" value={values.ramGb} onChangeText={(value) => setField("ramGb", value)} />
+          <AdminField label="RAM en GB" required={!isApple} keyboardType="number-pad" value={values.ramGb} onChangeText={(value) => setField("ramGb", value)} />
           {errors.ramGb ? <Text style={{ color: colors.danger }}>{errors.ramGb}</Text> : null}
           {isApple ? (
             <>
-              <AdminField label="Memoria unificada en GB" keyboardType="number-pad" value={values.unifiedMemoryGb} onChangeText={(value) => setField("unifiedMemoryGb", value)} />
+              <AdminField required label="Memoria unificada en GB" keyboardType="number-pad" value={values.unifiedMemoryGb} onChangeText={(value) => setField("unifiedMemoryGb", value)} />
               {errors.unifiedMemoryGb ? <Text style={{ color: colors.danger }}>{errors.unifiedMemoryGb}</Text> : null}
             </>
           ) : null}
@@ -383,14 +409,15 @@ export function LaptopModelFormScreen() {
           {errors.storageGb ? <Text style={{ color: colors.danger }}>{errors.storageGb}</Text> : null}
           <AdminField required label="Tipo de almacenamiento" placeholder="SSD" value={values.storageType} onChangeText={(value) => setField("storageType", value)} />
           {errors.storageType ? <Text style={{ color: colors.danger }}>{errors.storageType}</Text> : null}
-          <AdminField label="GPU" value={values.gpu} onChangeText={(value) => setField("gpu", value)} />
+          <AdminField required label="GPU" value={values.gpu} onChangeText={(value) => setField("gpu", value)} />
+          {errors.gpu ? <Text style={{ color: colors.danger }}>{errors.gpu}</Text> : null}
           <Text style={{ color: colors.muted, fontSize: 12 }}>Tipo de GPU</Text>
           <OptionRow
             values={["", "integrada", "dedicada", "híbrida"]}
             selected={values.gpuType}
             onSelect={(value) => setField("gpuType", value as ModelFormValues["gpuType"])}
           />
-          <AdminField label="VRAM dedicada en GB" keyboardType="decimal-pad" value={values.gpuVramGb} onChangeText={(value) => setField("gpuVramGb", value)} />
+          <AdminField label="VRAM dedicada en GB" required={requiresVram(values)} keyboardType="decimal-pad" value={values.gpuVramGb} onChangeText={(value) => setField("gpuVramGb", value)} />
           {errors.gpuVramGb ? <Text style={{ color: colors.danger }}>{errors.gpuVramGb}</Text> : null}
         </AdminCard>
 
@@ -479,7 +506,7 @@ function OptionRow({
             }}
           >
             <Text style={{ color: isSelected ? colors.primary : colors.text, fontWeight: isSelected ? "700" : "400" }}>
-              {value || "Sin especificar"}
+              {value || "Sin esp."}
             </Text>
           </Pressable>
         );
