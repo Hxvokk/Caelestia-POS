@@ -16,7 +16,8 @@ try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const plasma = require("./PlasmaFlow");
   if (plasma.PLASMA_AVAILABLE) PlasmaFlow = plasma.PlasmaFlow;
-} catch {
+} catch (error) {
+  console.warn("[BlackHoleBackground] Skia no está disponible, se usa el brillo sencillo:", error);
   PlasmaFlow = null;
 }
 

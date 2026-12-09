@@ -40,7 +40,7 @@ half4 main(float2 xy) {
   c.rgb += tint * texture * pass * mask * 0.16;
   return c;
 }
-`);
+`, (error) => console.warn("[PlasmaFlow] el shader no compila:", error));
 
 /** False when the runtime shader could not be compiled; the caller then uses the simpler effect. */
 export const PLASMA_AVAILABLE = SOURCE !== null;
@@ -84,6 +84,12 @@ export function PlasmaFlow({ size, left, top, hole }: Props) {
     time: time.value,
     tint: TINT[scheme],
   }));
+
+  useEffect(() => {
+    console.log(
+      `[PlasmaFlow] shader=${SOURCE ? "ok" : "no"} imagen=${image ? "cargada" : "pendiente"} movimientoReducido=${reduceMotion} tema=${scheme}`,
+    );
+  }, [image, reduceMotion, scheme]);
 
   if (reduceMotion || !SOURCE || !image) return null;
 
