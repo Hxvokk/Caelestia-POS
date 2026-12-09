@@ -17,6 +17,7 @@ import {
   AdminField,
   AdminGuard,
   AdminHelperText,
+  AdminListRow,
   AdminHero,
   AdminPage,
   AdminPrimaryButton,
@@ -113,9 +114,6 @@ export function LaptopUnitFormScreen() {
   };
 
   const currentModel = models.find((model) => model.id === unit?.modelId);
-  const currentModelLabel = unit
-    ? `${unit.brandName} · ${unit.modelName}${currentModel ? ` · ${formatModelSpecs(currentModel)}` : ""}`
-    : "Cargando…";
 
   return (
     <AdminGuard>
@@ -145,12 +143,30 @@ export function LaptopUnitFormScreen() {
         />
         {isEditing ? (
           <>
-            <AdminField
-              editable={false}
-              label="Modelo"
-              multiline
-              onChangeText={() => undefined}
-              value={currentModelLabel}
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: "800" }}>Modelo</Text>
+            <AdminListRow
+              eyebrow={unit?.brandName}
+              icon="laptop-outline"
+              imageUrl={currentModel?.imageUrl}
+              largeImage
+              specs={
+                currentModel
+                  ? [
+                      { icon: "hardware-chip-outline", text: currentModel.processorOrChip },
+                      {
+                        icon: "albums-outline",
+                        text:
+                          currentModel.ramGb !== null
+                            ? `RAM: ${currentModel.ramGb} GB`
+                            : currentModel.unifiedMemoryGb !== null
+                              ? `Memoria: ${currentModel.unifiedMemoryGb} GB`
+                              : "Memoria no especificada",
+                      },
+                      { icon: "server-outline", text: `${currentModel.storageGb} GB ${currentModel.storageType}` },
+                    ]
+                  : undefined
+              }
+              title={unit?.modelName ?? "Cargando…"}
             />
             <AdminHelperText>
               El modelo de una unidad no se puede cambiar. Si te equivocaste de modelo, elimina la unidad y
