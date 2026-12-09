@@ -123,6 +123,7 @@ export function ModelsAdminScreen() {
             eyebrow={model.brandName}
             icon="laptop-outline"
             imageUrl={model.imageUrl}
+            largeImage
             onPress={() =>
               router.push({ pathname: "/admin/models/[id]/edit", params: { id: String(model.id) } })
             }

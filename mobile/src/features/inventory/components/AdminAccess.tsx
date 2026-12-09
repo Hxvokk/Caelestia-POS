@@ -174,6 +174,7 @@ export function AdminHero({
 export function AdminListRow({
   icon,
   imageUrl,
+  largeImage = false,
   monogram,
   title,
   subtitle,
@@ -185,6 +186,8 @@ export function AdminListRow({
 }: {
   icon: AdminIcon;
   imageUrl?: string | null;
+  /** Bigger photo box, same size as the catalog cards. */
+  largeImage?: boolean;
   monogram?: string;
   title: string;
   subtitle?: string;
@@ -203,6 +206,7 @@ export function AdminListRow({
         style={[
           styles.rowIcon,
           imageUrl ? styles.rowImageBox : monogram !== undefined ? styles.rowMonogramBox : null,
+          imageUrl && largeImage ? styles.rowImageLarge : null,
         ]}
       >
         {imageUrl ? (
@@ -725,6 +729,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   rowMonogramBox: { backgroundColor: "transparent" },
   rowImageBox: { overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  rowImageLarge: { width: 84, height: 104, borderRadius: 12 },
   rowImage: { width: "100%", height: "100%" },
   rowCopy: { flex: 1, minWidth: 0, gap: 3 },
   chip: { alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: 10 },
