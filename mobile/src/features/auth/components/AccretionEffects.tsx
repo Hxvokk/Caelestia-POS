@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, AppState, Easing, StyleSheet } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { useThemePreference } from "../../../shared/config/ThemeProvider";
-import { useReducedMotion } from "./useReducedMotion";
+import { useReducedMotion } from "../../../shared/hooks/useReducedMotion";
 
 // Path of the bright front of the accretion disk, as fractions of the (square) illustration side.
 // It follows the lower rim of the plasma disk and stays off the dark center of the black hole.

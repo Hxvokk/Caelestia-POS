@@ -3,7 +3,7 @@ import { Animated, AppState, StyleSheet } from "react-native";
 import { Canvas, Fill, ImageShader, Shader, Skia, useImage } from "@shopify/react-native-skia";
 import { useDerivedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
 import { useThemePreference } from "../../../shared/config/ThemeProvider";
-import { useReducedMotion } from "./useReducedMotion";
+import { useReducedMotion } from "../../../shared/hooks/useReducedMotion";
 
 const DARK_IMAGE = require("../../../../assets/login/fondo_oscuro.webp");
 const LIGHT_IMAGE = require("../../../../assets/login/fondo_claro.webp");

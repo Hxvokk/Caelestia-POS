@@ -10,7 +10,7 @@ import { useColors, useThemePreference, useThemedStyles, type ColorTokens } from
 import { supabase } from "../../../shared/auth/supabase";
 import { CaelestiaBrand } from "../../inventory/components/HomeDashboardUI";
 import { BlackHoleBackground } from "../components/BlackHoleBackground";
-import { useReducedMotion } from "../components/useReducedMotion";
+import { useReducedMotion } from "../../../shared/hooks/useReducedMotion";
 import { useSessionStore } from "../store/sessionStore";
 
 const signInSchema = z.object({
