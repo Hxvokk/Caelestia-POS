@@ -261,16 +261,6 @@ export function LaptopModelDetailScreen() {
             </View>
           ) : null}
 
-          <Text style={styles.disclaimer}>
-            Las especificaciones disponibles no garantizan el rendimiento en software o juegos
-            específicos.
-          </Text>
-          {model.specificationsSource ? (
-            <Text style={styles.source}>
-              Fuente de especificaciones: {model.specificationsSource}
-            </Text>
-          ) : null}
-
           {currentUser?.role === "administrador" ? (
             <Pressable
               accessibilityRole="button"
@@ -474,8 +464,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   unitSerial: { flex: 1, color: colors.muted, fontSize: 13 },
   unitInCart: { color: colors.success, fontSize: 12, fontWeight: "800" },
-  disclaimer: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  source: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   editButton: {
     minHeight: 48,
     flexDirection: "row",
