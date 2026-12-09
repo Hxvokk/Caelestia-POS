@@ -147,15 +147,19 @@ export function BrandFormScreen() {
     <AdminGuard>
       <AdminPage
         footer={
-          <>
-            <AdminPrimaryButton
-              disabled={isSaving || (isEditing && !brand)}
-              icon="checkmark"
-              label={isSaving ? "Guardando…" : "Guardar"}
-              onPress={() => void save()}
-            />
-            <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
-          </>
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <AdminSecondaryButton icon="arrow-back" label="Cancelar" onPress={goBack} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AdminPrimaryButton
+                disabled={isSaving || (isEditing && !brand)}
+                icon="checkmark"
+                label={isSaving ? "Guardando…" : "Guardar"}
+                onPress={() => void save()}
+              />
+            </View>
+          </View>
         }
         title={isEditing ? "Editar marca" : "Nueva marca"}
       >
@@ -166,6 +170,7 @@ export function BrandFormScreen() {
               : "Registra una nueva marca en el sistema."
           }
           icon="pricetag-outline"
+          imageUrl={logoUri}
           monogram={name}
           title={isEditing ? "Editar marca" : "Crear marca"}
         />
@@ -206,13 +211,11 @@ export function BrandFormScreen() {
           </Text>
         ) : null}
         {isEditing ? (
-          <>
-            <AdminDangerButton
-              disabled={!brand}
-              label="Eliminar marca"
-              onPress={() => setConfirmDelete(true)}
-            />
-          </>
+          <AdminDangerButton
+            disabled={!brand}
+            label="Eliminar marca"
+            onPress={() => setConfirmDelete(true)}
+          />
         ) : null}
       </AdminPage>
       <AdminConfirmModal

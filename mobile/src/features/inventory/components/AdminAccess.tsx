@@ -140,19 +140,23 @@ export function AdminHero({
   description,
   sparkle = false,
   monogram,
+  imageUrl,
 }: {
   icon: AdminIcon;
   title: string;
   description?: string;
   sparkle?: boolean;
   monogram?: string;
+  imageUrl?: string | null;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.hero}>
-      <View style={styles.heroIcon}>
-        {monogram !== undefined ? (
+      <View style={[styles.heroIcon, imageUrl ? styles.heroImageBox : null]}>
+        {imageUrl ? (
+          <Image resizeMode="contain" source={{ uri: imageUrl }} style={styles.heroImage} />
+        ) : monogram !== undefined ? (
           <AdminMonogram name={monogram} size={64} />
         ) : (
           <Ionicons name={icon} size={44} color={colors.primary} />
@@ -657,6 +661,8 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 45,
     backgroundColor: colors.blueBackground,
   },
+  heroImageBox: { overflow: "hidden", paddingHorizontal: spacing.md },
+  heroImage: { width: "100%", height: 64 },
   heroSparkle: { position: "absolute", top: 10, right: 24 },
   heroTitle: { color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" },
   heroDescription: {
