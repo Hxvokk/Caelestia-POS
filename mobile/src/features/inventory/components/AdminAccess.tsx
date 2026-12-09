@@ -836,7 +836,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
-    backgroundColor: "#101F59AA",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
   },
   modalCard: {
     width: "100%",
