@@ -23,15 +23,9 @@ import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDash
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
 
-type SortOrder = "recientes" | "antiguas" | "mayor" | "menor";
+type SortOrder = "recientes" | "antiguas";
 type DateRange = "todas" | "hoy" | "7dias" | "mes";
 
-const SORT_OPTIONS = [
-  { value: "recientes", label: "Más recientes" },
-  { value: "antiguas", label: "Más antiguas" },
-  { value: "mayor", label: "Mayor total" },
-  { value: "menor", label: "Menor total" },
-];
 const DATE_OPTIONS = [
   { value: "todas", label: "Todas" },
   { value: "hoy", label: "Hoy" },
@@ -111,15 +105,10 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
       return true;
     });
     const time = (sale: SaleHistoryItem) => new Date(sale.date).getTime();
-    return filtered.sort((a, b) =>
-      sortOrder === "antiguas" ? time(a) - time(b)
-      : sortOrder === "mayor" ? b.total - a.total
-      : sortOrder === "menor" ? a.total - b.total
-      : time(b) - time(a),
-    );
+    return filtered.sort((a, b) => (sortOrder === "antiguas" ? time(a) - time(b) : time(b) - time(a)));
   }, [sales, search, dateRange, paymentFilter, sellerFilter, sortOrder]);
-  // The badge counts only the filters hidden inside the panel; date and payment are always visible.
-  const activeFilters = (sortOrder !== "recientes" ? 1 : 0) + (sellerFilter !== "todos" ? 1 : 0);
+  // Only the seller filter lives inside the panel; date, payment and order are always visible.
+  const activeFilters = sellerFilter !== "todos" ? 1 : 0;
   const hasAnyFilter = activeFilters > 0 || dateRange !== "todas" || paymentFilter !== "todos";
 
   const renderState = () => {
@@ -194,29 +183,32 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   ) : null}
                 </View>
                 <Pressable
-                  accessibilityLabel="Filtros"
-                  accessibilityState={{ expanded: showFilters }}
-                  onPress={() => setShowFilters((open) => !open)}
-                  style={[styles.filterButton, (showFilters || activeFilters > 0) && styles.filterButtonActive]}
+                  accessibilityLabel={sortOrder === "recientes" ? "Orden: más recientes primero" : "Orden: más antiguas primero"}
+                  accessibilityRole="button"
+                  onPress={() => setSortOrder((current) => (current === "recientes" ? "antiguas" : "recientes"))}
+                  style={styles.filterButton}
                 >
-                  <Ionicons
-                    name="options-outline"
-                    size={22}
-                    color={showFilters || activeFilters > 0 ? colors.onPrimary : colors.primary}
-                  />
-                  {activeFilters > 0 ? (
-                    <View style={styles.filterBadge}>
-                      <Text style={styles.filterBadgeText}>{activeFilters}</Text>
-                    </View>
-                  ) : null}
+                  <Ionicons name={sortOrder === "recientes" ? "arrow-down" : "arrow-up"} size={22} color={colors.primary} />
                 </Pressable>
+                {sellers.length > 1 ? (
+                  <Pressable
+                    accessibilityLabel="Filtrar por vendedor"
+                    accessibilityState={{ expanded: showFilters }}
+                    onPress={() => setShowFilters((open) => !open)}
+                    style={[styles.filterButton, (showFilters || activeFilters > 0) && styles.filterButtonActive]}
+                  >
+                    <Ionicons
+                      name="people-outline"
+                      size={22}
+                      color={showFilters || activeFilters > 0 ? colors.onPrimary : colors.primary}
+                    />
+                  </Pressable>
+                ) : null}
               </View>
               <AdminChoiceChips onChange={(value) => setDateRange(value as DateRange)} options={DATE_OPTIONS} value={dateRange} />
               <AdminChoiceChips onChange={setPaymentFilter} options={PAYMENT_OPTIONS} value={paymentFilter} />
-              {showFilters ? (
+              {showFilters && sellers.length > 1 ? (
                 <View style={styles.filterPanel}>
-                  <Text style={styles.filterTitle}>Ordenar por</Text>
-                  <AdminChoiceChips onChange={(value) => setSortOrder(value as SortOrder)} options={SORT_OPTIONS} value={sortOrder} wrap />
                   {sellers.length > 1 ? (
                     <>
                       <Text style={styles.filterTitle}>Vendedor</Text>
@@ -234,7 +226,6 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
-                    setSortOrder("recientes");
                     setDateRange("todas");
                     setPaymentFilter("todos");
                     setSellerFilter("todos");
@@ -366,18 +357,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.blueBackground,
   },
   filterButtonActive: { backgroundColor: colors.primary },
-  filterBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 9,
-    backgroundColor: colors.danger,
-  },
-  filterBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: "800" },
   filterPanel: {
     gap: spacing.sm,
     padding: spacing.md,
