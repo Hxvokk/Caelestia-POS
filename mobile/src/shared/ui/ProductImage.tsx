@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image } from "expo-image";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { radius } from "../config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
@@ -15,7 +16,7 @@ const SIZES: Record<Exclude<Size, "fill">, ViewStyle> = {
 /**
  * The single place where a model photo is drawn: original aspect ratio (`contain`, never cropped),
  * a neutral container so white photo backgrounds blend in both themes, a skeleton while loading and
- * a laptop icon when there is no photo or it fails. Swap the `Image` here to move to expo-image later.
+ * a laptop icon when there is no photo or it fails. Uses expo-image: disk and memory cache plus a short fade-in.
  * `fill` takes the size of the parent box.
  */
 export function ProductImage({
@@ -45,8 +46,10 @@ export function ProductImage({
             accessibilityLabel={accessibilityLabel}
             onError={() => setFailed(true)}
             onLoad={() => setLoaded(true)}
-            resizeMode="contain"
+            cachePolicy="memory-disk"
+            contentFit="contain"
             source={{ uri: uri as string }}
+            transition={200}
             style={styles.image}
           />
         </>
