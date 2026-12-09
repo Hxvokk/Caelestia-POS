@@ -4,7 +4,7 @@ export type LaptopRecommendationRequest = {
   budget: number;
   needs: string;
   software: string | null;
-  resolution: string | null;
+  resolution?: string | null;
   minimumRamGb: number | null;
   minimumStorageGb: number | null;
   requiredGpu: string | null;

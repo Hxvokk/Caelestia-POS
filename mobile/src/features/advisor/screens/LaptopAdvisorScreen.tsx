@@ -28,15 +28,6 @@ import { formatPrice } from "../../sales/utils/formatPrice";
 
 const NO_PREFERENCE = { value: "", label: "Sin preferencia" };
 const SOFTWARE_OPTIONS = [NO_PREFERENCE, { value: "Windows", label: "Windows" }, { value: "macOS", label: "macOS" }];
-// The catalog does not store the screen resolution, so these are the usual standards; the advisor reports it as a limitation.
-const RESOLUTION_OPTIONS = [
-  NO_PREFERENCE,
-  { value: "HD (1366×768)", label: "HD (1366×768)" },
-  { value: "Full HD (1920×1080)", label: "Full HD (1920×1080)" },
-  { value: "2K / QHD (2560×1440)", label: "2K / QHD (2560×1440)" },
-  { value: "4K / UHD (3840×2160)", label: "4K / UHD (3840×2160)" },
-];
-
 function gbOptions(values: number[]) {
   return [
     NO_PREFERENCE,
@@ -75,7 +66,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [budget, setBudget] = useState("");
   const [needs, setNeeds] = useState("");
   const [software, setSoftware] = useState("");
-  const [resolution, setResolution] = useState("");
   const [minimumRam, setMinimumRam] = useState("");
   const [minimumStorage, setMinimumStorage] = useState("");
   const [requiredGpu, setRequiredGpu] = useState("");
@@ -117,7 +107,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     setBudget("");
     setNeeds("");
     setSoftware("");
-    setResolution("");
     setMinimumRam("");
     setMinimumStorage("");
     setRequiredGpu("");
@@ -159,7 +148,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           budget: parsedBudget,
           needs: needs.trim(),
           software: software.trim() || null,
-          resolution: resolution.trim() || null,
           minimumRamGb: parsedRam ?? null,
           minimumStorageGb: parsedStorage ?? null,
           requiredGpu: requiredGpu.trim() || null,
@@ -438,7 +426,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           {showOptional ? (
             <View style={styles.optionalCard}>
               <AdminSelect label="Software requerido" onChange={setSoftware} options={SOFTWARE_OPTIONS} value={software} />
-              <AdminSelect label="Resolución deseada" onChange={setResolution} options={RESOLUTION_OPTIONS} value={resolution} />
               <AdminSelect label="RAM mínima" onChange={setMinimumRam} options={ramOptions} value={minimumRam} />
               <AdminSelect label="Almacenamiento mínimo" onChange={setMinimumStorage} options={storageOptions} value={minimumStorage} />
               <LabeledInput label="GPU requerida" onChangeText={setRequiredGpu} placeholder="GPU requerida" value={requiredGpu} />
