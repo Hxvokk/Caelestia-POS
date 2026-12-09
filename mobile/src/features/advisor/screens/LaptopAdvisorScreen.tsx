@@ -340,11 +340,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               accessibilityLabel="Presupuesto máximo en pesos mexicanos"
               keyboardType="number-pad"
               onChangeText={(value) => {
-                // Keep only digits; a value over the cap is set to the cap.
+                // Keep only digits; a digit that would pass the cap is ignored and the warning is shown.
                 const cleaned = sanitizeAmount(value);
                 const amount = Number(cleaned);
                 if (Number.isFinite(amount) && amount > budgetCap) {
-                  setBudget(String(budgetCap));
+                  // Ignore the extra digit and keep what was already typed.
                   setErrors((current) => ({
                     ...current,
                     budget: `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`,
