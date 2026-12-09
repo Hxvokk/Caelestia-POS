@@ -177,6 +177,7 @@ export function AdminListRow({
   monogram,
   title,
   subtitle,
+  specs,
   badge,
   right,
   onPress,
@@ -186,6 +187,7 @@ export function AdminListRow({
   monogram?: string;
   title: string;
   subtitle?: string;
+  specs?: { icon: AdminIcon; text: string }[];
   badge?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
@@ -213,6 +215,12 @@ export function AdminListRow({
           {title}
         </Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
+        {specs?.map((spec) => (
+          <View key={spec.icon} style={styles.rowSpec}>
+            <Ionicons name={spec.icon} size={15} color={colors.muted} />
+            <Text style={styles.rowSpecText}>{spec.text}</Text>
+          </View>
+        ))}
         {badge}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : null)}
@@ -651,6 +659,8 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
+  rowSpec: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  rowSpecText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   pressed: { opacity: 0.75 },
   hero: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
   heroIcon: {

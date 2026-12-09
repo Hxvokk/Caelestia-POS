@@ -1,11 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import type { LaptopModel } from "../../../shared/api/types";
 import { useColors } from "../../../shared/config/ThemeProvider";
-import { formatModelSpecs } from "../utils/modelSpecs";
 import { AdminBrandChips, AdminSearchBox } from "../components/AdminListFilters";
 import {
   AdminChip,
@@ -120,13 +119,30 @@ export function ModelsAdminScreen() {
         {visibleModels.map((model) => (
           <AdminListRow
             key={model.id}
-            badge={<AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />}
+            badge={
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                <AdminChip label={model.brandName} />
+                <AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />
+              </View>
+            }
             icon="laptop-outline"
             imageUrl={model.imageUrl}
             onPress={() =>
               router.push({ pathname: "/admin/models/[id]/edit", params: { id: String(model.id) } })
             }
-            subtitle={`Marca: ${model.brandName}\n${formatModelSpecs(model)}`}
+            specs={[
+              { icon: "hardware-chip-outline", text: model.processorOrChip },
+              {
+                icon: "albums-outline",
+                text:
+                  model.ramGb !== null
+                    ? `RAM: ${model.ramGb} GB`
+                    : model.unifiedMemoryGb !== null
+                      ? `Memoria: ${model.unifiedMemoryGb} GB`
+                      : "Memoria no especificada",
+              },
+              { icon: "server-outline", text: `${model.storageGb} GB ${model.storageType}` },
+            ]}
             title={model.name}
           />
         ))}
