@@ -9,7 +9,7 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 - [x] Estructura separada: aplicación móvil en `mobile/` y backend en `api/`.
 - [x] Inicio/cierre de sesión y lectura del rol validado por la API para mostrar administración solo al administrador.
 - [x] Catálogo, administración, ventas, historial, asesor con comparación y rediseño completo (claro/oscuro) implementados y probados manualmente en Expo Go.
-- **Parcial** — Dashboard: implementado; falta revisar sus valores con datos del entorno.
+- [x] Dashboard: las cuatro métricas verificadas por el usuario con los datos de las pruebas del entorno.
 - [ ] Ronda manual consolidada final y evidencias para la demostración.
 
 ## Pendiente para el cierre
@@ -79,8 +79,8 @@ Guía de avance basada únicamente en [Caelestia POS - Documentación](Documenta
 
 ## Semana 5 — Dashboard, pruebas e integración
 
-- **Parcial** — **RF-14** Dashboard administrativo implementado con las cuatro métricas y endpoint protegido; falta verificación manual final en Expo Go y revisar valores con datos del entorno.
-- **Parcial** — **RF-20** Cada métrica navega al historial, unidades filtradas o lista de modelos; falta verificación manual final en Expo Go.
+- [x] **RF-14** Dashboard administrativo con las cuatro métricas y endpoint protegido; valores verificados con datos del entorno.
+- [x] **RF-20** Cada métrica navega al historial, unidades filtradas o lista de modelos.
 - **Parcial** — Hay pruebas automatizadas para API, reglas de negocio y permisos; faltan pruebas de integración en entorno Supabase y revisión final.
 - [x] Verificados en Android los flujos de administrador y vendedor (ventas, historial, administración, asesor).
 - **Parcial** — Pruebas automatizadas cubren respuestas fallidas/malformadas de DeepSeek y errores/configuración ausente de Supabase Storage; falta verificar errores visibles en los flujos móviles y la conexión real.
@@ -113,4 +113,4 @@ Registrada el 8-12-2026:
 
 ## Próximo paso
 
-Revisar el dashboard con datos reales, ronda manual consolidada con evidencias y medición con 500 unidades.
+Ronda manual consolidada con evidencias y medición con 500 unidades.
