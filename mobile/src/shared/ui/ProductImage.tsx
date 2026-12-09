@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { radius } from "../config/theme";
+import { useColors, useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
+
+type Size = "fill" | "thumb" | "card" | "hero";
+
+const SIZES: Record<Exclude<Size, "fill">, ViewStyle> = {
+  thumb: { width: 64, height: 64 },
+  card: { width: 84, height: 104 },
+  hero: { width: "100%", aspectRatio: 4 / 3 },
+};
+
+/**
+ * The single place where a model photo is drawn: original aspect ratio (`contain`, never cropped),
+ * a neutral container so white photo backgrounds blend in both themes, a skeleton while loading and
+ * a laptop icon when there is no photo or it fails. Swap the `Image` here to move to expo-image later.
+ * `fill` takes the size of the parent box.
+ */
+export function ProductImage({
+  uri,
+  size = "card",
+  accessibilityLabel,
+  style,
+}: {
+  uri?: string | null;
+  size?: Size;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const showImage = Boolean(uri) && !failed;
+  const iconSize = size === "hero" ? 64 : size === "thumb" ? 26 : 34;
+
+  return (
+    <View style={[styles.box, size === "fill" ? styles.fill : SIZES[size], style]}>
+      {showImage ? (
+        <>
+          {!loaded ? <View style={styles.skeleton} /> : null}
+          <Image
+            accessibilityLabel={accessibilityLabel}
+            onError={() => setFailed(true)}
+            onLoad={() => setLoaded(true)}
+            resizeMode="contain"
+            source={{ uri: uri as string }}
+            style={styles.image}
+          />
+        </>
+      ) : (
+        <Ionicons name="laptop-outline" size={iconSize} color={colors.muted} />
+      )}
+    </View>
+  );
+}
+
+const createStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    box: {
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderRadius: radius.md,
+      backgroundColor: colors.imageSurface,
+    },
+    fill: { width: "100%", height: "100%" },
+    image: { width: "100%", height: "100%" },
+    skeleton: { ...StyleSheet.absoluteFill, backgroundColor: colors.skeleton },
+  });

@@ -24,6 +24,9 @@ export type ColorTokens = {
   dangerBackground: string;
   skeleton: string;
   skeletonStrong: string;
+  surfaceElevated: string;
+  imageSurface: string;
+  focus: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -52,6 +55,9 @@ export const lightColors: ColorTokens = {
   dangerBackground: "#FFF0EF",
   skeleton: "#E5EBF4",
   skeletonStrong: "#BECBE0",
+  surfaceElevated: "#F0F3F8",
+  imageSurface: "#F4F6FA",
+  focus: "#174BD8",
 };
 
 export const darkColors: ColorTokens = {
@@ -80,6 +86,9 @@ export const darkColors: ColorTokens = {
   dangerBackground: "#2D1617",
   skeleton: "#1B1B21",
   skeletonStrong: "#2A2A33",
+  surfaceElevated: "#191E29",
+  imageSurface: "#E9EDF4",
+  focus: "#3D7BF2",
 };
 
 export const spacing = {
@@ -89,3 +98,23 @@ export const spacing = {
   lg: 24,
   xl: 32,
 };
+
+export const radius = {
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
+  pill: 999,
+};
+
+/** Soft elevation for cards: a faint blue shadow in light mode, none in dark mode (borders carry the depth). */
+export function softShadow(colors: ColorTokens) {
+  if (colors.background !== lightColors.background) return {};
+  return {
+    shadowColor: "#174BD8",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  };
+}
