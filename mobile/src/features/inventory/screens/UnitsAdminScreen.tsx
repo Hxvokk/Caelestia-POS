@@ -24,6 +24,7 @@ export function UnitsAdminScreen() {
   const unitStatus = status === "vendida" || status === "disponible" ? status : undefined;
   const [units, setUnits] = useState<LaptopUnit[]>([]);
   const [specsByModel, setSpecsByModel] = useState<Map<number, string>>(new Map());
+  const [imageByModel, setImageByModel] = useState<Map<number, string | null>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -37,6 +38,7 @@ export function UnitsAdminScreen() {
       ]);
       setUnits(nextUnits);
       setSpecsByModel(new Map(models.map((model) => [model.id, formatModelSpecs(model)])));
+      setImageByModel(new Map(models.map((model) => [model.id, model.imageUrl])));
       setError(null);
     } catch (loadError) {
       setError(getApiErrorMessage(loadError));
@@ -121,6 +123,7 @@ export function UnitsAdminScreen() {
               />
             }
             icon="cube-outline"
+            imageUrl={imageByModel.get(unit.modelId)}
             onPress={
               unit.status === "disponible"
                 ? () =>
