@@ -308,9 +308,19 @@ export function UnitsBulkScreen() {
                   </View>
                 </View>
               </View>
-              <Text style={styles.meta}>
-                Stock actual: {stockByModel.get(model.id) ?? 0} · Próxima serie: {preview}
-              </Text>
+              <View style={styles.statsBox}>
+                <View style={styles.statCell}>
+                  <Text style={styles.statLabel}>Stock actual</Text>
+                  <Text style={styles.statValue}>{stockByModel.get(model.id) ?? 0}</Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={[styles.statCell, styles.statCellWide]}>
+                  <Text style={styles.statLabel}>Próxima serie</Text>
+                  <Text adjustsFontSizeToFit numberOfLines={1} style={styles.statValue}>
+                    {preview}
+                  </Text>
+                </View>
+              </View>
               <View style={styles.stepperRow}>
                 <Text style={styles.stepperLabel}>Unidades a agregar</Text>
                 <View style={styles.stepper}>
@@ -441,6 +451,19 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   specText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+  statsBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  statCell: { gap: 2 },
+  statCellWide: { flex: 1 },
+  statDivider: { width: 1, alignSelf: "stretch", marginHorizontal: spacing.md, backgroundColor: colors.border },
+  statLabel: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+  statValue: { color: colors.text, fontSize: 15, fontWeight: "800" },
   stepperRow: {
     flexDirection: "row",
     alignItems: "center",
