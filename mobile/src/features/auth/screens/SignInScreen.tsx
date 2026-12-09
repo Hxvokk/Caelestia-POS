@@ -230,8 +230,10 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   subtitle: {
     marginTop: spacing.sm,
     maxWidth: 320,
-    color: colors.muted,
+    // Sits over the illustration, so it uses the main text color (slightly softened) for contrast.
+    color: `${colors.text}E0`,
     fontSize: 16,
+    fontWeight: "500",
     lineHeight: 23,
   },
   form: {
