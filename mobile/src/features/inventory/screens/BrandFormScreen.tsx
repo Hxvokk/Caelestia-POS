@@ -21,6 +21,7 @@ import {
   AdminGuard,
   AdminHelperText,
   AdminHero,
+  AdminLoading,
   AdminMonogram,
   AdminPage,
   AdminPrimaryButton,
@@ -44,6 +45,7 @@ export function BrandFormScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isLoadingBrand, setIsLoadingBrand] = useState(brandId !== null);
 
   useEffect(() => {
     if (brandId === null) return;
@@ -58,6 +60,9 @@ export function BrandFormScreen() {
       })
       .catch((loadError: unknown) => {
         if (active) setError(getApiErrorMessage(loadError));
+      })
+      .finally(() => {
+        if (active) setIsLoadingBrand(false);
       });
     return () => {
       active = false;
@@ -142,6 +147,17 @@ export function BrandFormScreen() {
   };
 
   const logoUri = selectedLogo?.uri ?? brand?.logoUrl ?? null;
+
+  // Wait for the saved brand before drawing the form, so the name and logo do not appear to regenerate.
+  if (isLoadingBrand) {
+    return (
+      <AdminGuard>
+        <AdminPage scroll={false} title="Editar marca">
+          <AdminLoading title="Cargando marca…" />
+        </AdminPage>
+      </AdminGuard>
+    );
+  }
 
   return (
     <AdminGuard>
