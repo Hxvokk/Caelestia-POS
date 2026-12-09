@@ -38,6 +38,8 @@ export type SaleHistoryItem = {
   status: string;
   paymentMethod: SalePaymentMethod;
   itemCount: number;
+  userId: string;
+  sellerName: string;
 };
 
 export type SaleHistoryDetail = {

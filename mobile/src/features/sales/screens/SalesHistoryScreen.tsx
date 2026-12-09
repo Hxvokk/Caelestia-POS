@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Easing,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -17,9 +18,40 @@ import { getSalesHistory } from "../../../shared/api/salesApi";
 import type { SaleHistoryItem } from "../../../shared/api/salesApi";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { AdminSelect } from "../../inventory/components/AdminAccess";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
+
+type SortOrder = "recientes" | "antiguas" | "mayor" | "menor";
+type DateRange = "todas" | "hoy" | "7dias" | "mes";
+
+const SORT_OPTIONS = [
+  { value: "recientes", label: "Más recientes" },
+  { value: "antiguas", label: "Más antiguas" },
+  { value: "mayor", label: "Mayor total" },
+  { value: "menor", label: "Menor total" },
+];
+const DATE_OPTIONS = [
+  { value: "todas", label: "Todas las fechas" },
+  { value: "hoy", label: "Hoy" },
+  { value: "7dias", label: "Últimos 7 días" },
+  { value: "mes", label: "Este mes" },
+];
+const PAYMENT_OPTIONS = [
+  { value: "todos", label: "Todos los métodos" },
+  { value: "efectivo", label: "Efectivo" },
+  { value: "debito", label: "Débito" },
+  { value: "credito", label: "Crédito" },
+];
+
+function rangeStart(range: DateRange): Date | null {
+  const now = new Date();
+  if (range === "hoy") return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (range === "7dias") return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+  if (range === "mes") return new Date(now.getFullYear(), now.getMonth(), 1);
+  return null;
+}
 
 function formatDate(date: string): string {
   return new Intl.DateTimeFormat("es-MX", {
@@ -35,6 +67,12 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [sortOrder, setSortOrder] = useState<SortOrder>("recientes");
+  const [dateRange, setDateRange] = useState<DateRange>("todas");
+  const [paymentFilter, setPaymentFilter] = useState("todos");
+  const [sellerFilter, setSellerFilter] = useState("todos");
 
   const loadSales = useCallback(async () => {
     setIsLoading(true);
@@ -56,6 +94,35 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
   );
 
   const initialLoading = isLoading && !hasLoaded;
+
+  // A seller only sees their own sales, so the seller filter matters only when there is more than one.
+  const sellers = useMemo(() => {
+    const byId = new Map(sales.map((sale) => [sale.userId ?? "", sale.sellerName ?? "Usuario"]));
+    return [...byId].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "es"));
+  }, [sales]);
+  const visibleSales = useMemo(() => {
+    const query = search.trim().replace(/^#/, "");
+    const start = rangeStart(dateRange);
+    const filtered = sales.filter((sale) => {
+      if (query && !String(sale.id).includes(query)) return false;
+      if (start && new Date(sale.date) < start) return false;
+      if (paymentFilter !== "todos" && sale.paymentMethod !== paymentFilter) return false;
+      if (sellerFilter !== "todos" && sale.userId !== sellerFilter) return false;
+      return true;
+    });
+    const time = (sale: SaleHistoryItem) => new Date(sale.date).getTime();
+    return filtered.sort((a, b) =>
+      sortOrder === "antiguas" ? time(a) - time(b)
+      : sortOrder === "mayor" ? b.total - a.total
+      : sortOrder === "menor" ? a.total - b.total
+      : time(b) - time(a),
+    );
+  }, [sales, search, dateRange, paymentFilter, sellerFilter, sortOrder]);
+  const activeFilters =
+    (sortOrder !== "recientes" ? 1 : 0) +
+    (dateRange !== "todas" ? 1 : 0) +
+    (paymentFilter !== "todos" ? 1 : 0) +
+    (sellerFilter !== "todos" ? 1 : 0);
 
   const renderState = () => {
     if (initialLoading) return <LoadingState />;
@@ -108,8 +175,82 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
               {error}
             </Text>
           ) : null}
+          {showList ? (
+            <>
+              <View style={styles.searchRow}>
+                <View style={styles.searchBox}>
+                  <Ionicons name="search-outline" size={20} color={colors.muted} />
+                  <TextInput
+                    accessibilityLabel="Buscar venta por número"
+                    keyboardType="number-pad"
+                    onChangeText={setSearch}
+                    placeholder="Buscar por número de venta"
+                    placeholderTextColor={colors.muted}
+                    style={styles.searchInput}
+                    value={search}
+                  />
+                  {search ? (
+                    <Pressable accessibilityLabel="Borrar búsqueda" hitSlop={8} onPress={() => setSearch("")}>
+                      <Ionicons name="close" size={20} color={colors.muted} />
+                    </Pressable>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityLabel="Filtros"
+                  accessibilityState={{ expanded: showFilters }}
+                  onPress={() => setShowFilters((open) => !open)}
+                  style={[styles.filterButton, (showFilters || activeFilters > 0) && styles.filterButtonActive]}
+                >
+                  <Ionicons
+                    name="options-outline"
+                    size={22}
+                    color={showFilters || activeFilters > 0 ? colors.onPrimary : colors.primary}
+                  />
+                  {activeFilters > 0 ? (
+                    <View style={styles.filterBadge}>
+                      <Text style={styles.filterBadgeText}>{activeFilters}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              </View>
+              {showFilters ? (
+                <View style={styles.filterPanel}>
+                  <AdminSelect label="Ordenar por" onChange={(value) => setSortOrder(value as SortOrder)} options={SORT_OPTIONS} value={sortOrder} />
+                  <AdminSelect label="Fecha" onChange={(value) => setDateRange(value as DateRange)} options={DATE_OPTIONS} value={dateRange} />
+                  <AdminSelect label="Método de pago" onChange={setPaymentFilter} options={PAYMENT_OPTIONS} value={paymentFilter} />
+                  {sellers.length > 1 ? (
+                    <AdminSelect
+                      label="Vendedor"
+                      onChange={setSellerFilter}
+                      options={[{ value: "todos", label: "Todos los vendedores" }, ...sellers]}
+                      value={sellerFilter}
+                    />
+                  ) : null}
+                  {activeFilters > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setSortOrder("recientes");
+                        setDateRange("todas");
+                        setPaymentFilter("todos");
+                        setSellerFilter("todos");
+                      }}
+                    >
+                      <Text style={styles.clearFilters}>Limpiar filtros</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              <Text style={styles.resultCount}>
+                {visibleSales.length} {visibleSales.length === 1 ? "venta" : "ventas"}
+              </Text>
+              {visibleSales.length === 0 ? (
+                <Text style={styles.noResults}>No hay ventas que coincidan con los filtros.</Text>
+              ) : null}
+            </>
+          ) : null}
           {showList
-            ? sales.map((sale) => (
+            ? visibleSales.map((sale) => (
                 <Pressable
                   key={sale.id}
                   accessibilityRole="button"
@@ -130,6 +271,12 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                         </Text>
                       </View>
                     </View>
+                    {sellers.length > 1 ? (
+                      <View style={styles.dateRow}>
+                        <Ionicons name="person-outline" size={14} color={colors.muted} />
+                        <Text style={styles.saleDate}>{sale.sellerName}</Text>
+                      </View>
+                    ) : null}
                     <View style={styles.dateRow}>
                       <Ionicons name="calendar-outline" size={14} color={colors.muted} />
                       <Text style={styles.saleDate}>{formatDate(sale.date)}</Text>
@@ -194,6 +341,50 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   content: { gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.xl },
   contentFill: { flexGrow: 1 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  searchBox: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    backgroundColor: colors.background,
+  },
+  searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
+  filterButton: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: colors.blueBackground,
+  },
+  filterButtonActive: { backgroundColor: colors.primary },
+  filterBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
+    backgroundColor: colors.danger,
+  },
+  filterBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: "800" },
+  filterPanel: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 14,
+    backgroundColor: colors.blueBackground,
+  },
+  clearFilters: { color: colors.primary, fontSize: 14, fontWeight: "800", textAlign: "center" },
+  resultCount: { color: colors.muted, fontSize: 13, fontWeight: "700" },
+  noResults: { color: colors.muted, textAlign: "center", paddingVertical: spacing.lg },
   inlineError: { color: colors.danger, fontSize: 13 },
   saleCard: {
     flexDirection: "row",
