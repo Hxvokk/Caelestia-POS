@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { AccretionEffects } from "./AccretionEffects";
 import { useColors, useThemePreference } from "../../../shared/config/ThemeProvider";
 
 const DARK_IMAGE = require("../../../../assets/login/fondo_oscuro.webp");
@@ -62,6 +63,7 @@ export function BlackHoleBackground() {
         source={DARK_IMAGE}
         style={{ position: "absolute", left, top, width: size, height: size, opacity: darkOpacity }}
       />
+      <AccretionEffects left={left} size={size} top={top} />
       <Svg height={containerHeight} style={StyleSheet.absoluteFill} width={width}>
         <Defs>
           {fade("fadeBottom", true, true)}

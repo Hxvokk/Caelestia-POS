@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { supabase } from "../../../shared/auth/supabase";
 import { CaelestiaBrand } from "../../inventory/components/HomeDashboardUI";
 import { BlackHoleBackground } from "../components/BlackHoleBackground";
+import { useReducedMotion } from "../components/useReducedMotion";
 import { useSessionStore } from "../store/sessionStore";
 
 const signInSchema = z.object({
@@ -23,6 +24,24 @@ export function SignInScreen() {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const [entry] = useState(() => new Animated.Value(0));
+
+  // Short fade-and-rise of the form; it never blocks touches and is skipped with reduced motion.
+  useEffect(() => {
+    if (reduceMotion) {
+      entry.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(entry, {
+      toValue: 1,
+      duration: 360,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [reduceMotion, entry]);
   const signInNotice = useSessionStore((state) => state.signInNotice);
   const setSignInNotice = useSessionStore((state) => state.setSignInNotice);
   const [requestError, setRequestError] = useState<string | null>(null);
@@ -82,7 +101,12 @@ export function SignInScreen() {
               </Text>
             </View>
 
-            <View style={styles.form}>
+            <Animated.View
+              style={[
+                styles.form,
+                { opacity: entry, transform: [{ translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] },
+              ]}
+            >
               {signInNotice ? (
                 <Text accessibilityRole="alert" style={styles.notice}>
                   {signInNotice}
@@ -178,7 +202,7 @@ export function SignInScreen() {
               <Text style={styles.footnote}>
                 La cuenta debe tener un perfil activo en Caelestia POS.
               </Text>
-            </View>
+            </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
