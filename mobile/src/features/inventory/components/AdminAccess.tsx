@@ -18,6 +18,7 @@ import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { useAdministratorAccess } from "../hooks/useAdministratorAccess";
 import { BrandHeader } from "./HomeDashboardUI";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 export type AdminIcon = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -231,7 +232,7 @@ export function AdminListRow({
         ]}
       >
         {imageUrl ? (
-          <Image resizeMode="contain" source={{ uri: imageUrl }} style={styles.rowImage} />
+          <ProductImage size="fill" uri={imageUrl} />
         ) : monogram !== undefined ? (
           <AdminMonogram name={monogram} size={46} />
         ) : (

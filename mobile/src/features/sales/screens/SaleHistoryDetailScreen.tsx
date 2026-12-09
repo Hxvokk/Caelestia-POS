@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 function formatDate(date: string): string {
   return new Intl.DateTimeFormat("es-MX", {
@@ -119,16 +120,8 @@ export function SaleHistoryDetailScreen() {
                 style={[styles.itemRow, index > 0 && styles.itemRowBorder]}
               >
                 <View style={styles.itemImage}>
-                  {item.imageUrl ? (
-                    <Image
-                      accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`}
-                      resizeMode="contain"
-                      source={{ uri: item.imageUrl }}
-                      style={styles.fill}
-                    />
-                  ) : (
-                    <Ionicons name="laptop-outline" size={26} color={colors.muted} />
-                  )}
+                  <ProductImage size="fill" uri={item.imageUrl}
+                accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`} />
                 </View>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemBrand}>{item.brandName}</Text>

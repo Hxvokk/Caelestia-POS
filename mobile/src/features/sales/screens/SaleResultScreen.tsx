@@ -1,4 +1,4 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 export function SaleResultScreen() {
   const colors = useColors();
@@ -87,16 +88,8 @@ export function SaleResultScreen() {
                     style={[styles.itemRow, index > 0 && styles.itemRowBorder]}
                   >
                     <View style={styles.itemImage}>
-                      {item.imageUrl ? (
-                        <Image
-                          accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`}
-                          resizeMode="contain"
-                          source={{ uri: item.imageUrl }}
-                          style={styles.fill}
-                        />
-                      ) : (
-                        <Ionicons name="laptop-outline" size={24} color={colors.muted} />
-                      )}
+                      <ProductImage size="fill" uri={item.imageUrl}
+                accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`} />
                     </View>
                     <View style={styles.itemInfo}>
                       <Text style={styles.itemBrand}>{item.brandName}</Text>

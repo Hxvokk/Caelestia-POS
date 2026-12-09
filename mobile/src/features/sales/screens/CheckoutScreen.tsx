@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,7 @@ import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -182,16 +182,8 @@ export function CheckoutScreen() {
             {items.map((item) => (
               <View key={item.unitId} style={styles.itemRow}>
                 <View style={styles.itemImage}>
-                  {item.imageUrl ? (
-                    <Image
-                      accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`}
-                      resizeMode="contain"
-                      source={{ uri: item.imageUrl }}
-                      style={styles.fill}
-                    />
-                  ) : (
-                    <Ionicons name="laptop-outline" size={26} color={colors.muted} />
-                  )}
+                  <ProductImage size="fill" uri={item.imageUrl}
+                accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`} />
                 </View>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemBrand}>{item.brandName}</Text>

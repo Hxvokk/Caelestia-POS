@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
@@ -16,6 +16,8 @@ import {
   AdminSecondaryButton,
   AdminState,
 } from "../components/AdminAccess";
+import { ProductImage } from "../../../shared/ui/ProductImage";
+import { SpecLine } from "../../../shared/ui/SpecLine";
 
 const MAX_PER_MODEL = 200;
 
@@ -75,17 +77,6 @@ function FilterChip({
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-function SpecLine({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>["name"]; text: string }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.specLine}>
-      <Ionicons name={icon} size={15} color={colors.muted} />
-      <Text style={styles.specText}>{text}</Text>
-    </View>
   );
 }
 
@@ -277,11 +268,7 @@ export function UnitsBulkScreen() {
             <View key={model.id} style={[styles.card, quantity > 0 && styles.cardActive]}>
               <View style={styles.cardTop}>
                 <View style={styles.image}>
-                  {model.imageUrl ? (
-                    <Image resizeMode="contain" source={{ uri: model.imageUrl }} style={styles.fill} />
-                  ) : (
-                    <Ionicons name="laptop-outline" size={30} color={colors.muted} />
-                  )}
+                  <ProductImage size="fill" uri={model.imageUrl} />
                 </View>
                 <View style={styles.info}>
                   <View style={styles.brandBadge}>
@@ -447,8 +434,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   brandBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   specList: { gap: 5, marginTop: spacing.xs },
-  specLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  specText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   statsBox: {

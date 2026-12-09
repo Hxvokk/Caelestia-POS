@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { z } from "zod";
@@ -26,6 +26,7 @@ import {
   AdminSecondaryButton,
   AdminSelect,
 } from "../components/AdminAccess";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 const positiveInteger = (value: string) =>
   !value.trim() ||
@@ -341,11 +342,7 @@ export function LaptopModelFormScreen() {
               }}
             >
               {selectedImage || model?.imageUrl ? (
-                <Image
-                  resizeMode="contain"
-                  source={{ uri: selectedImage?.uri ?? model?.imageUrl ?? "" }}
-                  style={{ width: "100%", height: "100%" }}
-                />
+                <ProductImage size="fill" uri={selectedImage?.uri ?? model?.imageUrl} />
               ) : (
                 <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
                   Sin imagen

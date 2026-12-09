@@ -2,8 +2,6 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
-  type ImageStyle,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -30,13 +28,10 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { useSessionStore } from "../../auth/store/sessionStore";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 import { formatModelSpecs } from "../utils/modelSpecs";
+import { ProductImage } from "../../../shared/ui/ProductImage";
+import { SpecLine } from "../../../shared/ui/SpecLine";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
-
-const modelImageStyle: ImageStyle = {
-  width: "100%",
-  height: "100%",
-};
 
 const PROCESSOR_FAMILIES: { label: string; pattern: RegExp }[] = [
   { label: "Intel", pattern: /intel|core\s*(i\d|ultra)|celeron|pentium/i },
@@ -495,16 +490,8 @@ export function ModelCatalogScreen() {
               >
                 <View style={styles.cardTop}>
                   <View style={styles.imageBox}>
-                    {item.imageUrl ? (
-                      <Image
-                        accessibilityLabel={`Imagen de ${item.brandName} ${item.name}`}
-                        resizeMode="contain"
-                        source={{ uri: item.imageUrl }}
-                        style={modelImageStyle}
-                      />
-                    ) : (
-                      <Ionicons name="laptop-outline" size={38} color={colors.muted} />
-                    )}
+                    <ProductImage size="fill" uri={item.imageUrl}
+                accessibilityLabel={`Imagen de ${item.brandName} ${item.name}`} />
                   </View>
                   <View style={styles.modelInfo}>
                     <View style={styles.brandBadge}>
@@ -588,27 +575,6 @@ export function ModelCatalogScreen() {
         />
       </View>
     </SafeAreaView>
-  );
-}
-
-function SpecLine({
-  icon,
-  text,
-  lines = 1,
-}: {
-  icon: IconName;
-  text: string;
-  lines?: number;
-}) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.specLine}>
-      <Ionicons name={icon} size={15} color={colors.muted} />
-      <Text numberOfLines={lines} style={styles.specText}>
-        {text}
-      </Text>
-    </View>
   );
 }
 
@@ -994,8 +960,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   brandBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   modelName: { color: colors.text, fontSize: 16, fontWeight: "800" },
   specList: { gap: 5, marginTop: spacing.xs },
-  specLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  specText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   cardBottom: {
     flexDirection: "row",
     alignItems: "center",

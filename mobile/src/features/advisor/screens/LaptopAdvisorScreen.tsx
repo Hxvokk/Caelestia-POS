@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,6 +24,7 @@ import { AdminSelect } from "../../inventory/components/AdminAccess";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { ComparisonPanel } from "../components/ComparisonPanel";
 import { formatPrice } from "../../sales/utils/formatPrice";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 const NO_PREFERENCE = { value: "", label: "Sin preferencia" };
 const SOFTWARE_OPTIONS = [NO_PREFERENCE, { value: "Windows", label: "Windows" }, { value: "macOS", label: "macOS" }];
@@ -237,16 +237,8 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               >
                 <View style={styles.modelTop}>
                   <View style={styles.modelImage}>
-                    {modelImages.get(model.modelId) ? (
-                      <Image
-                        accessibilityLabel={`Imagen de ${model.brandName} ${model.modelName}`}
-                        resizeMode="contain"
-                        source={{ uri: modelImages.get(model.modelId) }}
-                        style={styles.modelPhoto}
-                      />
-                    ) : (
-                      <Ionicons name="laptop-outline" size={32} color={colors.muted} />
-                    )}
+                    <ProductImage size="fill" uri={modelImages.get(model.modelId)}
+                accessibilityLabel={`Imagen de ${model.brandName} ${model.modelName}`} />
                   </View>
                   <View style={styles.modelInfo}>
                     <Text style={styles.modelBrand}>{model.brandName}</Text>

@@ -1,4 +1,4 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { formatPrice } from "../utils/formatPrice";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 export function CartScreen() {
   const colors = useColors();
@@ -62,16 +63,8 @@ export function CartScreen() {
               {items.map((item) => (
                 <View key={item.unitId} style={styles.itemCard}>
                   <View style={styles.imageBox}>
-                    {item.imageUrl ? (
-                      <Image
-                        accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`}
-                        resizeMode="contain"
-                        source={{ uri: item.imageUrl }}
-                        style={styles.image}
-                      />
-                    ) : (
-                      <Ionicons name="laptop-outline" size={36} color={colors.muted} />
-                    )}
+                    <ProductImage size="fill" uri={item.imageUrl}
+                accessibilityLabel={`Imagen de ${item.brandName} ${item.modelName}`} />
                   </View>
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemBrand}>{item.brandName}</Text>

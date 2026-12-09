@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +20,7 @@ import { MAX_CART_ITEMS, useCartStore } from "../../sales/store/cartStore";
 import { formatPrice } from "../../sales/utils/formatPrice";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 import { formatModelSpecs } from "../utils/modelSpecs";
+import { ProductImage } from "../../../shared/ui/ProductImage";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -184,12 +184,7 @@ export function LaptopModelDetailScreen() {
         >
           <View style={styles.imageArea}>
             {model.imageUrl ? (
-              <Image
-                accessibilityLabel={`Imagen de ${model.brandName} ${model.name}`}
-                resizeMode="contain"
-                source={{ uri: model.imageUrl }}
-                style={styles.image}
-              />
+              <ProductImage accessibilityLabel={`Imagen de ${model.brandName} ${model.name}`} size="fill" uri={model.imageUrl} />
             ) : (
               <View style={styles.noImage}>
                 <Ionicons name="laptop-outline" size={64} color={colors.muted} />
