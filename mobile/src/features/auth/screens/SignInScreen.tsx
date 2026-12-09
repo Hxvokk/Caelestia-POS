@@ -130,7 +130,7 @@ export function SignInScreen() {
                 hitSlop={10}
                 onPress={() => setShowPassword((visible) => !visible)}
               >
-                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color={colors.muted} />
+                <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color={colors.muted} />
               </Pressable>
             </View>
           )}
