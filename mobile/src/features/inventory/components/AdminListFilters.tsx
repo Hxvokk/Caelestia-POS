@@ -76,6 +76,46 @@ export function AdminBrandChips({
   );
 }
 
+/** Single-choice chips for { value, label } options; wraps to several lines or scrolls horizontally. */
+export function AdminChoiceChips({
+  options,
+  value,
+  onChange,
+  wrap = false,
+}: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  wrap?: boolean;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const chips = options.map((option) => {
+    const isSelected = option.value === value;
+    return (
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ selected: isSelected }}
+        key={option.value}
+        onPress={() => onChange(option.value)}
+        style={[styles.chip, isSelected && styles.chipSelected]}
+      >
+        <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{option.label}</Text>
+      </Pressable>
+    );
+  });
+  if (wrap) return <View style={styles.chipWrap}>{chips}</View>;
+  return (
+    <ScrollView
+      horizontal
+      contentContainerStyle={styles.chipRow}
+      showsHorizontalScrollIndicator={false}
+      style={styles.chipScroll}
+    >
+      {chips}
+    </ScrollView>
+  );
+}
+
 const createStyles = (colors: ColorTokens) =>
   StyleSheet.create({
     searchBox: {
@@ -90,6 +130,7 @@ const createStyles = (colors: ColorTokens) =>
       backgroundColor: colors.background,
     },
     searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
+    chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
     chipScroll: { flexGrow: 0, flexShrink: 0 },
     chipRow: { alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
     chip: {

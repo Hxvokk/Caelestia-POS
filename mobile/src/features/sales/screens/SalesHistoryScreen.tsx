@@ -18,7 +18,7 @@ import { getSalesHistory } from "../../../shared/api/salesApi";
 import type { SaleHistoryItem } from "../../../shared/api/salesApi";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
-import { AdminSelect } from "../../inventory/components/AdminAccess";
+import { AdminChoiceChips } from "../../inventory/components/AdminListFilters";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
@@ -33,13 +33,13 @@ const SORT_OPTIONS = [
   { value: "menor", label: "Menor total" },
 ];
 const DATE_OPTIONS = [
-  { value: "todas", label: "Todas las fechas" },
+  { value: "todas", label: "Todas" },
   { value: "hoy", label: "Hoy" },
   { value: "7dias", label: "Últimos 7 días" },
   { value: "mes", label: "Este mes" },
 ];
 const PAYMENT_OPTIONS = [
-  { value: "todos", label: "Todos los métodos" },
+  { value: "todos", label: "Todos" },
   { value: "efectivo", label: "Efectivo" },
   { value: "debito", label: "Débito" },
   { value: "credito", label: "Crédito" },
@@ -118,11 +118,9 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
       : time(b) - time(a),
     );
   }, [sales, search, dateRange, paymentFilter, sellerFilter, sortOrder]);
-  const activeFilters =
-    (sortOrder !== "recientes" ? 1 : 0) +
-    (dateRange !== "todas" ? 1 : 0) +
-    (paymentFilter !== "todos" ? 1 : 0) +
-    (sellerFilter !== "todos" ? 1 : 0);
+  // The badge counts only the filters hidden inside the panel; date and payment are always visible.
+  const activeFilters = (sortOrder !== "recientes" ? 1 : 0) + (sellerFilter !== "todos" ? 1 : 0);
+  const hasAnyFilter = activeFilters > 0 || dateRange !== "todas" || paymentFilter !== "todos";
 
   const renderState = () => {
     if (initialLoading) return <LoadingState />;
@@ -213,33 +211,37 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   ) : null}
                 </Pressable>
               </View>
+              <AdminChoiceChips onChange={(value) => setDateRange(value as DateRange)} options={DATE_OPTIONS} value={dateRange} />
+              <AdminChoiceChips onChange={setPaymentFilter} options={PAYMENT_OPTIONS} value={paymentFilter} />
               {showFilters ? (
                 <View style={styles.filterPanel}>
-                  <AdminSelect label="Ordenar por" onChange={(value) => setSortOrder(value as SortOrder)} options={SORT_OPTIONS} value={sortOrder} />
-                  <AdminSelect label="Fecha" onChange={(value) => setDateRange(value as DateRange)} options={DATE_OPTIONS} value={dateRange} />
-                  <AdminSelect label="Método de pago" onChange={setPaymentFilter} options={PAYMENT_OPTIONS} value={paymentFilter} />
+                  <Text style={styles.filterTitle}>Ordenar por</Text>
+                  <AdminChoiceChips onChange={(value) => setSortOrder(value as SortOrder)} options={SORT_OPTIONS} value={sortOrder} wrap />
                   {sellers.length > 1 ? (
-                    <AdminSelect
-                      label="Vendedor"
-                      onChange={setSellerFilter}
-                      options={[{ value: "todos", label: "Todos los vendedores" }, ...sellers]}
-                      value={sellerFilter}
-                    />
-                  ) : null}
-                  {activeFilters > 0 ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setSortOrder("recientes");
-                        setDateRange("todas");
-                        setPaymentFilter("todos");
-                        setSellerFilter("todos");
-                      }}
-                    >
-                      <Text style={styles.clearFilters}>Limpiar filtros</Text>
-                    </Pressable>
+                    <>
+                      <Text style={styles.filterTitle}>Vendedor</Text>
+                      <AdminChoiceChips
+                        onChange={setSellerFilter}
+                        options={[{ value: "todos", label: "Todos" }, ...sellers]}
+                        value={sellerFilter}
+                        wrap
+                      />
+                    </>
                   ) : null}
                 </View>
+              ) : null}
+              {hasAnyFilter ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setSortOrder("recientes");
+                    setDateRange("todas");
+                    setPaymentFilter("todos");
+                    setSellerFilter("todos");
+                  }}
+                >
+                  <Text style={styles.clearFilters}>Limpiar filtros</Text>
+                </Pressable>
               ) : null}
               <Text style={styles.resultCount}>
                 {visibleSales.length} {visibleSales.length === 1 ? "venta" : "ventas"}
@@ -382,6 +384,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.blueBackground,
   },
+  filterTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
   clearFilters: { color: colors.primary, fontSize: 14, fontWeight: "800", textAlign: "center" },
   resultCount: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   noResults: { color: colors.muted, textAlign: "center", paddingVertical: spacing.lg },
