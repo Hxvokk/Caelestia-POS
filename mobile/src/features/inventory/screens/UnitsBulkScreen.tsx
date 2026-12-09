@@ -16,7 +16,6 @@ import {
   AdminSecondaryButton,
   AdminState,
 } from "../components/AdminAccess";
-import { formatModelSpecs } from "../utils/modelSpecs";
 
 const MAX_PER_MODEL = 200;
 
@@ -76,6 +75,17 @@ function FilterChip({
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+function SpecLine({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>["name"]; text: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.specLine}>
+      <Ionicons name={icon} size={15} color={colors.muted} />
+      <Text style={styles.specText}>{text}</Text>
+    </View>
   );
 }
 
@@ -274,18 +284,33 @@ export function UnitsBulkScreen() {
                   )}
                 </View>
                 <View style={styles.info}>
-                  <Text style={styles.brand}>{model.brandName}</Text>
+                  <View style={styles.brandBadge}>
+                    <Text numberOfLines={1} style={styles.brandBadgeText}>
+                      {model.brandName}
+                    </Text>
+                  </View>
                   <Text numberOfLines={2} style={styles.name}>
                     {model.name}
                   </Text>
-                  <Text numberOfLines={2} style={styles.meta}>
-                    {formatModelSpecs(model)}
-                  </Text>
-                  <Text style={styles.meta}>
-                    Stock actual: {stockByModel.get(model.id) ?? 0} · Próxima serie: {preview}
-                  </Text>
+                  <View style={styles.specList}>
+                    <SpecLine icon="hardware-chip-outline" text={model.processorOrChip} />
+                    <SpecLine
+                      icon="albums-outline"
+                      text={
+                        model.ramGb !== null
+                          ? `RAM: ${model.ramGb} GB`
+                          : model.unifiedMemoryGb !== null
+                            ? `Memoria: ${model.unifiedMemoryGb} GB`
+                            : "Memoria no especificada"
+                      }
+                    />
+                    <SpecLine icon="server-outline" text={`${model.storageGb} GB ${model.storageType}`} />
+                  </View>
                 </View>
               </View>
+              <Text style={styles.meta}>
+                Stock actual: {stockByModel.get(model.id) ?? 0} · Próxima serie: {preview}
+              </Text>
               <View style={styles.stepperRow}>
                 <Text style={styles.stepperLabel}>Unidades a agregar</Text>
                 <View style={styles.stepper}>
@@ -392,7 +417,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   cardTop: { flexDirection: "row", gap: spacing.sm },
   image: {
     width: 84,
-    height: 72,
+    height: 104,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -402,10 +427,28 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   info: { flex: 1, minWidth: 0, gap: 2 },
-  brand: { color: colors.muted, fontSize: 12, fontWeight: "700" },
+  brandBadge: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.blueBackground,
+  },
+  brandBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  specList: { gap: 5, marginTop: spacing.xs },
+  specLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  specText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   stepperLabel: { color: colors.text, fontSize: 14, fontWeight: "700" },
   stepper: {
     flexDirection: "row",
