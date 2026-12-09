@@ -49,6 +49,12 @@
         "projectId": "4fa31730-70ea-4274-8824-90f6ad8abfb9"
       }
     },
-    "owner": "hxvok"
+    "owner": "hxvok",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4fa31730-70ea-4274-8824-90f6ad8abfb9"
+    }
   }
 }
