@@ -216,7 +216,6 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                         onChange={setSellerFilter}
                         options={[{ value: "todos", label: "Todos" }, ...sellers]}
                         value={sellerFilter}
-                        wrap
                       />
                     </>
                   ) : null}
