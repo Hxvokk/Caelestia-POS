@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 import { spacing } from "../../../shared/config/theme";
@@ -23,6 +24,7 @@ export function SignInScreen() {
   const setSignInNotice = useSessionStore((state) => state.setSignInNotice);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const {
     control,
     handleSubmit,
@@ -59,6 +61,12 @@ export function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
       <View style={styles.brand}>
         <Text style={styles.eyebrow}>CAELESTIA POS</Text>
         <Text style={styles.title}>Inicia sesión</Text>
@@ -101,20 +109,30 @@ export function SignInScreen() {
           control={control}
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              accessibilityLabel="Contraseña"
-              autoCapitalize="none"
-              autoComplete="current-password"
-              onBlur={onBlur}
-              onChangeText={onChange}
-              onSubmitEditing={() => void handleSubmit(signIn)()}
-              placeholder="Tu contraseña"
-              placeholderTextColor={colors.muted}
-              returnKeyType="go"
-              secureTextEntry
-              style={[styles.input, errors.password && styles.inputError]}
-              value={value}
-            />
+            <View style={[styles.passwordBox, errors.password && styles.inputError]}>
+              <TextInput
+                accessibilityLabel="Contraseña"
+                autoCapitalize="none"
+                autoComplete="current-password"
+                onBlur={onBlur}
+                onChangeText={onChange}
+                onSubmitEditing={() => void handleSubmit(signIn)()}
+                placeholder="Tu contraseña"
+                placeholderTextColor={colors.muted}
+                returnKeyType="go"
+                secureTextEntry={!showPassword}
+                style={styles.passwordInput}
+                value={value}
+              />
+              <Pressable
+                accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => setShowPassword((visible) => !visible)}
+              >
+                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color={colors.muted} />
+              </Pressable>
+            </View>
           )}
         />
         {errors.password ? (
@@ -144,6 +162,8 @@ export function SignInScreen() {
           La cuenta debe tener un perfil activo en Caelestia POS.
         </Text>
       </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -151,11 +171,26 @@ export function SignInScreen() {
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.background,
+  },
+  flex: { flex: 1 },
+  content: {
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
-    backgroundColor: colors.background,
   },
+  passwordBox: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+  },
+  passwordInput: { flex: 1, color: colors.text, fontSize: 16 },
   brand: {
     marginBottom: spacing.xl,
   },
