@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
@@ -119,12 +119,8 @@ export function ModelsAdminScreen() {
         {visibleModels.map((model) => (
           <AdminListRow
             key={model.id}
-            badge={
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                <AdminChip label={model.brandName} />
-                <AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />
-              </View>
-            }
+            badge={<AdminChip label={`Unidades (${unitCounts.get(model.id) ?? 0})`} />}
+            eyebrow={model.brandName}
             icon="laptop-outline"
             imageUrl={model.imageUrl}
             onPress={() =>

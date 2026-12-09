@@ -178,6 +178,7 @@ export function AdminListRow({
   title,
   subtitle,
   specs,
+  eyebrow,
   badge,
   right,
   onPress,
@@ -188,6 +189,8 @@ export function AdminListRow({
   title: string;
   subtitle?: string;
   specs?: { icon: AdminIcon; text: string }[];
+  /** Small label shown above the title, e.g. the brand. */
+  eyebrow?: string;
   badge?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
@@ -211,6 +214,13 @@ export function AdminListRow({
         )}
       </View>
       <View style={styles.rowCopy}>
+        {eyebrow ? (
+          <View style={styles.rowEyebrow}>
+            <Text numberOfLines={1} style={styles.rowEyebrowText}>
+              {eyebrow}
+            </Text>
+          </View>
+        ) : null}
         <Text numberOfLines={2} style={styles.rowTitle}>
           {title}
         </Text>
@@ -659,6 +669,15 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
+  rowEyebrow: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.blueBackground,
+  },
+  rowEyebrowText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
   rowSpec: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   rowSpecText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
   pressed: { opacity: 0.75 },
