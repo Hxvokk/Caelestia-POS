@@ -354,23 +354,23 @@ export function LaptopModelFormScreen() {
         />
         {errors.brandId ? <Text style={{ color: colors.danger }}>{errors.brandId}</Text> : null}
 
-        <AdminField label="Nombre del modelo" value={values.name} onChangeText={(value) => setField("name", value)} />
+        <AdminField required label="Nombre del modelo" value={values.name} onChangeText={(value) => setField("name", value)} />
         {errors.name ? <Text style={{ color: colors.danger }}>{errors.name}</Text> : null}
-        <AdminField label="SKU (opcional)" value={values.sku} onChangeText={(value) => setField("sku", value)} />
-        <AdminField label="Procesador o chip" value={values.processorOrChip} onChangeText={(value) => setField("processorOrChip", value)} />
+        <AdminField label="SKU" value={values.sku} onChangeText={(value) => setField("sku", value)} />
+        <AdminField required label="Procesador o chip" value={values.processorOrChip} onChangeText={(value) => setField("processorOrChip", value)} />
         {errors.processorOrChip ? <Text style={{ color: colors.danger }}>{errors.processorOrChip}</Text> : null}
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Procesador y memoria</Text>
-          <AdminField label="Núcleos de CPU (opcional)" keyboardType="number-pad" value={values.cpuCores} onChangeText={(value) => setField("cpuCores", value)} />
+          <AdminField label="Núcleos de CPU" keyboardType="number-pad" value={values.cpuCores} onChangeText={(value) => setField("cpuCores", value)} />
           {errors.cpuCores ? <Text style={{ color: colors.danger }}>{errors.cpuCores}</Text> : null}
-          <AdminField label="Hilos de CPU (opcional)" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
+          <AdminField label="Hilos de CPU" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
           {errors.cpuThreads ? <Text style={{ color: colors.danger }}>{errors.cpuThreads}</Text> : null}
-          <AdminField label="RAM en GB (opcional)" keyboardType="number-pad" value={values.ramGb} onChangeText={(value) => setField("ramGb", value)} />
+          <AdminField label="RAM en GB" keyboardType="number-pad" value={values.ramGb} onChangeText={(value) => setField("ramGb", value)} />
           {errors.ramGb ? <Text style={{ color: colors.danger }}>{errors.ramGb}</Text> : null}
           {isApple ? (
             <>
-              <AdminField label="Memoria unificada en GB (opcional)" keyboardType="number-pad" value={values.unifiedMemoryGb} onChangeText={(value) => setField("unifiedMemoryGb", value)} />
+              <AdminField label="Memoria unificada en GB" keyboardType="number-pad" value={values.unifiedMemoryGb} onChangeText={(value) => setField("unifiedMemoryGb", value)} />
               {errors.unifiedMemoryGb ? <Text style={{ color: colors.danger }}>{errors.unifiedMemoryGb}</Text> : null}
             </>
           ) : null}
@@ -378,33 +378,37 @@ export function LaptopModelFormScreen() {
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Almacenamiento y gráficos</Text>
-          <AdminField label="Almacenamiento en GB" keyboardType="number-pad" value={values.storageGb} onChangeText={(value) => setField("storageGb", value)} />
+          <AdminField required label="Almacenamiento en GB" keyboardType="number-pad" value={values.storageGb} onChangeText={(value) => setField("storageGb", value)} />
           {errors.storageGb ? <Text style={{ color: colors.danger }}>{errors.storageGb}</Text> : null}
-          <AdminField label="Tipo de almacenamiento" placeholder="SSD" value={values.storageType} onChangeText={(value) => setField("storageType", value)} />
+          <AdminField required label="Tipo de almacenamiento" placeholder="SSD" value={values.storageType} onChangeText={(value) => setField("storageType", value)} />
           {errors.storageType ? <Text style={{ color: colors.danger }}>{errors.storageType}</Text> : null}
-          <AdminField label="GPU (opcional)" value={values.gpu} onChangeText={(value) => setField("gpu", value)} />
+          <AdminField label="GPU" value={values.gpu} onChangeText={(value) => setField("gpu", value)} />
           <Text style={{ color: colors.muted, fontSize: 12 }}>Tipo de GPU</Text>
           <OptionRow
             values={["", "integrada", "dedicada", "híbrida"]}
             selected={values.gpuType}
             onSelect={(value) => setField("gpuType", value as ModelFormValues["gpuType"])}
           />
-          <AdminField label="VRAM dedicada en GB (opcional)" keyboardType="decimal-pad" value={values.gpuVramGb} onChangeText={(value) => setField("gpuVramGb", value)} />
+          <AdminField label="VRAM dedicada en GB" keyboardType="decimal-pad" value={values.gpuVramGb} onChangeText={(value) => setField("gpuVramGb", value)} />
           {errors.gpuVramGb ? <Text style={{ color: colors.danger }}>{errors.gpuVramGb}</Text> : null}
         </AdminCard>
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Precio</Text>
-          <AdminField label="Precio en MXN" keyboardType="decimal-pad" value={values.price} onChangeText={(value) => setField("price", value)} />
+          <AdminField required label="Precio en MXN" keyboardType="decimal-pad" value={values.price} onChangeText={(value) => setField("price", value)} />
           {errors.price ? <Text style={{ color: colors.danger }}>{errors.price}</Text> : null}
         </AdminCard>
 
         <AdminCard>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Niveles de referencia</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Nivel de CPU</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>
+            Nivel de CPU <Text style={{ color: colors.danger }}>*</Text>
+          </Text>
           <OptionRow values={levelOptions} selected={values.cpuLevel} onSelect={(value) => setField("cpuLevel", value)} />
           {errors.cpuLevel ? <Text style={{ color: colors.danger }}>{errors.cpuLevel}</Text> : null}
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Nivel de GPU</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>
+            Nivel de GPU <Text style={{ color: colors.danger }}>*</Text>
+          </Text>
           <OptionRow values={levelOptions} selected={values.gpuLevel} onSelect={(value) => setField("gpuLevel", value)} />
           {errors.gpuLevel ? <Text style={{ color: colors.danger }}>{errors.gpuLevel}</Text> : null}
         </AdminCard>
