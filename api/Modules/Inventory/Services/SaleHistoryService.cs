@@ -10,6 +10,14 @@ public sealed class SaleHistoryService(ISaleRepository repository) : ISaleHistor
         CancellationToken cancellationToken)
     {
         var sales = await repository.GetHistoryAsync(userId, cancellationToken);
+
+        // One lookup per distinct seller, so the list can be filtered by seller without repeating queries.
+        var sellerNames = new Dictionary<Guid, string>();
+        foreach (var sellerId in sales.Select(sale => sale.UserId).Distinct())
+        {
+            sellerNames[sellerId] = await repository.GetSellerNameAsync(sellerId, cancellationToken) ?? "Usuario";
+        }
+
         return sales
             .Select(sale => new SaleHistoryItemResponse(
                 sale.Id,
@@ -17,7 +25,9 @@ public sealed class SaleHistoryService(ISaleRepository repository) : ISaleHistor
                 sale.Total,
                 sale.Status,
                 sale.Payment.Method,
-                sale.Details.Count))
+                sale.Details.Count,
+                sale.UserId,
+                sellerNames[sale.UserId]))
             .ToArray();
     }
 

@@ -6,7 +6,9 @@ public sealed record SaleHistoryItemResponse(
     decimal Total,
     string Status,
     string PaymentMethod,
-    int ItemCount);
+    int ItemCount,
+    Guid UserId,
+    string SellerName);
 
 public sealed record SaleHistoryDetailResponse(
     long Id,
