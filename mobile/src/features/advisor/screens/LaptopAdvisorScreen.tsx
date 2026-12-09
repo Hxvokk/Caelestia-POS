@@ -21,9 +21,28 @@ import {
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { AdminSelect } from "../../inventory/components/AdminAccess";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { ComparisonPanel } from "../components/ComparisonPanel";
 import { formatPrice } from "../../sales/utils/formatPrice";
+
+const NO_PREFERENCE = { value: "", label: "Sin preferencia" };
+const SOFTWARE_OPTIONS = [NO_PREFERENCE, { value: "Windows", label: "Windows" }, { value: "macOS", label: "macOS" }];
+// The catalog does not store the screen resolution, so these are the usual standards; the advisor reports it as a limitation.
+const RESOLUTION_OPTIONS = [
+  NO_PREFERENCE,
+  { value: "HD (1366×768)", label: "HD (1366×768)" },
+  { value: "Full HD (1920×1080)", label: "Full HD (1920×1080)" },
+  { value: "2K / QHD (2560×1440)", label: "2K / QHD (2560×1440)" },
+  { value: "4K / UHD (3840×2160)", label: "4K / UHD (3840×2160)" },
+];
+
+function gbOptions(values: number[]) {
+  return [
+    NO_PREFERENCE,
+    ...[...new Set(values)].sort((a, b) => a - b).map((gb) => ({ value: String(gb), label: `${gb} GB` })),
+  ];
+}
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 type Phase = "form" | "loading" | "results" | "error";
@@ -67,6 +86,8 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
   const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [ramOptions, setRamOptions] = useState(gbOptions([]));
+  const [storageOptions, setStorageOptions] = useState(gbOptions([]));
 
   // The budget is capped at the price of the most expensive laptop that has stock.
   useEffect(() => {
@@ -80,6 +101,10 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
         const stocked = new Set(units.map((unit) => unit.modelId));
         const prices = models.filter((model) => stocked.has(model.id)).map((model) => model.price);
         if (prices.length > 0) setBudgetCap(Math.ceil(Math.max(...prices)));
+        // Only values that real models with stock have, so every option can produce results.
+        const available = models.filter((model) => stocked.has(model.id));
+        setRamOptions(gbOptions(available.flatMap((model) => (model.ramGb !== null ? [model.ramGb] : []))));
+        setStorageOptions(gbOptions(available.map((model) => model.storageGb)));
       })
       .catch(() => undefined);
     return () => {
@@ -412,28 +437,10 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
 
           {showOptional ? (
             <View style={styles.optionalCard}>
-              <LabeledInput label="Software requerido" onChangeText={setSoftware} placeholder="Software que necesita" value={software} />
-              <LabeledInput label="Resolución deseada" onChangeText={setResolution} placeholder="Resolución de pantalla" value={resolution} />
-              <View style={styles.numericRow}>
-                <View style={styles.numericField}>
-                  <LabeledInput
-                    keyboardType="number-pad"
-                    label="RAM mínima (GB)"
-                    onChangeText={setMinimumRam}
-                    placeholder="GB"
-                    value={minimumRam}
-                  />
-                </View>
-                <View style={styles.numericField}>
-                  <LabeledInput
-                    keyboardType="number-pad"
-                    label="Almacenamiento (GB)"
-                    onChangeText={setMinimumStorage}
-                    placeholder="GB"
-                    value={minimumStorage}
-                  />
-                </View>
-              </View>
+              <AdminSelect label="Software requerido" onChange={setSoftware} options={SOFTWARE_OPTIONS} value={software} />
+              <AdminSelect label="Resolución deseada" onChange={setResolution} options={RESOLUTION_OPTIONS} value={resolution} />
+              <AdminSelect label="RAM mínima" onChange={setMinimumRam} options={ramOptions} value={minimumRam} />
+              <AdminSelect label="Almacenamiento mínimo" onChange={setMinimumStorage} options={storageOptions} value={minimumStorage} />
               <LabeledInput label="GPU requerida" onChangeText={setRequiredGpu} placeholder="GPU requerida" value={requiredGpu} />
               {errors.optional ? <FieldError text={errors.optional} /> : null}
             </View>
