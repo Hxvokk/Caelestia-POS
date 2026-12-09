@@ -71,11 +71,15 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
           overScrollMode="never"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={50} color={colors.primary} />
+          <View style={styles.headerRow}>
+            <View style={styles.avatar}>
+              <Ionicons name="person" size={34} color={colors.primary} />
+            </View>
+            <View style={styles.headerCopy}>
+              <Text style={styles.title}>Mi cuenta</Text>
+              <Text style={styles.subtitle}>Gestiona la información de tu cuenta en Caelestia POS.</Text>
+            </View>
           </View>
-          <Text style={styles.title}>Mi cuenta</Text>
-          <Text style={styles.subtitle}>Gestiona la información de tu cuenta en Caelestia POS.</Text>
 
           <Text style={styles.sectionTitle}>Datos de la cuenta</Text>
           <View style={styles.infoCard}>
@@ -178,18 +182,19 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: { gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  headerCopy: { flex: 1, gap: 2 },
   avatar: {
-    alignSelf: "center",
-    width: 84,
-    height: 84,
+    width: 64,
+    height: 64,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 42,
+    borderRadius: 32,
     backgroundColor: colors.blueBackground,
   },
-  title: { color: colors.text, fontSize: 26, fontWeight: "800", textAlign: "center" },
-  subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center" },
-  sectionTitle: { marginTop: spacing.sm, color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  subtitle: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  sectionTitle: { marginTop: spacing.xs, color: colors.text, fontSize: 16, fontWeight: "800" },
   infoCard: {
     gap: spacing.sm,
     padding: spacing.md,

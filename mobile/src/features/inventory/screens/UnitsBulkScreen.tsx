@@ -459,7 +459,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.background,
   },
-  statCell: { gap: 2 },
+  statCell: { alignItems: "center", gap: 2, minWidth: 72 },
   statCellWide: { flex: 1 },
   statDivider: { width: 1, alignSelf: "stretch", marginHorizontal: spacing.md, backgroundColor: colors.border },
   statLabel: { color: colors.muted, fontSize: 11, fontWeight: "700" },
