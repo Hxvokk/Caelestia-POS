@@ -235,7 +235,7 @@ export function AdminListRow({
             <Text style={styles.rowSpecText}>{spec.text}</Text>
           </View>
         ))}
-        {badge}
+        {badge ? <View style={specs?.length ? styles.rowBadge : undefined}>{badge}</View> : null}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : null)}
     </>
@@ -731,6 +731,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   rowImageBox: { overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   rowImageLarge: { width: 84, height: 104, borderRadius: 12 },
   rowImage: { width: "100%", height: "100%" },
+  rowBadge: { marginTop: spacing.sm },
   rowCopy: { flex: 1, minWidth: 0, gap: 3 },
   chip: { alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: 10 },
   chipText: { fontSize: 11, fontWeight: "800" },

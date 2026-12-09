@@ -112,6 +112,11 @@ export function LaptopUnitFormScreen() {
     }
   };
 
+  const currentModel = models.find((model) => model.id === unit?.modelId);
+  const currentModelLabel = unit
+    ? `${unit.brandName} · ${unit.modelName}${currentModel ? ` · ${formatModelSpecs(currentModel)}` : ""}`
+    : "Cargando…";
+
   return (
     <AdminGuard>
       <AdminPage
@@ -138,21 +143,37 @@ export function LaptopUnitFormScreen() {
           sparkle
           title={isEditing ? "Editar unidad" : "Registrar unidad"}
         />
-        <AdminSelect
-          emptyMessage="Registra un modelo antes de crear una unidad física."
-          label="Modelo"
-          onChange={(value) => {
-            setModelId(value);
-            setError(null);
-          }}
-          options={models.map((model) => ({
-            value: String(model.id),
-            label: `${model.brandName} · ${model.name} · ${formatModelSpecs(model)}`,
-          }))}
-          placeholder={isLoading ? "Cargando modelos…" : "Selecciona un modelo"}
-          required
-          value={modelId}
-        />
+        {isEditing ? (
+          <>
+            <AdminField
+              editable={false}
+              label="Modelo"
+              multiline
+              onChangeText={() => undefined}
+              value={currentModelLabel}
+            />
+            <AdminHelperText>
+              El modelo de una unidad no se puede cambiar. Si te equivocaste de modelo, elimina la unidad y
+              regístrala de nuevo.
+            </AdminHelperText>
+          </>
+        ) : (
+          <AdminSelect
+            emptyMessage="Registra un modelo antes de crear una unidad física."
+            label="Modelo"
+            onChange={(value) => {
+              setModelId(value);
+              setError(null);
+            }}
+            options={models.map((model) => ({
+              value: String(model.id),
+              label: `${model.brandName} · ${model.name} · ${formatModelSpecs(model)}`,
+            }))}
+            placeholder={isLoading ? "Cargando modelos…" : "Selecciona un modelo"}
+            required
+            value={modelId}
+          />
+        )}
         <AdminField
           label="Número de serie"
           onChangeText={(value) => {
