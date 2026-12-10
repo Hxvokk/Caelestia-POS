@@ -11,9 +11,13 @@ export type OrbState = "idle" | "thinking" | "done" | "error";
 const BREATH_MS: Record<OrbState, number> = { idle: 4200, thinking: 1500, done: 5200, error: 6000 };
 const SPIN_MS = 14000;
 
+// Sphere palette from the design system document; it is shared by both themes.
 const PALETTE = {
-  dark: { core: "#2F7BEA", edge: "#10246B", glow: "#60A5FA", spark: "#CFE9FF" },
-  light: { core: "#3977ED", edge: "#1E3FAE", glow: "#93C5FD", spark: "#FFFFFF" },
+  core: "#061647",
+  inner: "#0D36A5",
+  energy: "#176BFF",
+  glow: "#50C8FF",
+  spark: "#D8F5FF",
 };
 
 /**
@@ -28,7 +32,7 @@ export function AIOrb({ state = "idle", size = 120 }: { state?: OrbState; size?:
   const [spin] = useState(() => new Animated.Value(0));
   const [focused, setFocused] = useState(true);
   const [appActive, setAppActive] = useState(AppState.currentState === "active");
-  const colors = PALETTE[scheme];
+  const colors = PALETTE;
   const radius = size / 2;
   const animate = focused && appActive && !reduceMotion;
 
@@ -96,8 +100,9 @@ export function AIOrb({ state = "idle", size = 120 }: { state?: OrbState; size?:
             </RadialGradient>
             <RadialGradient cx="38%" cy="32%" fx="38%" fy="32%" id="orb-body" r="75%">
               <Stop offset="0" stopColor={colors.spark} stopOpacity={0.95} />
-              <Stop offset="0.3" stopColor={colors.core} stopOpacity={1} />
-              <Stop offset="1" stopColor={colors.edge} stopOpacity={1} />
+              <Stop offset="0.22" stopColor={colors.energy} stopOpacity={1} />
+              <Stop offset="0.62" stopColor={colors.inner} stopOpacity={1} />
+              <Stop offset="1" stopColor={colors.core} stopOpacity={1} />
             </RadialGradient>
           </Defs>
           <Circle cx={radius} cy={radius} fill="url(#orb-halo)" r={radius} />
@@ -105,9 +110,11 @@ export function AIOrb({ state = "idle", size = 120 }: { state?: OrbState; size?:
         </Svg>
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
           <Svg height={size} width={size}>
-            <Path d={ring(0.6)} fill="none" opacity={0.55} stroke={colors.spark} strokeLinecap="round" strokeWidth={1.4} />
-            <Path d={ring(0.46)} fill="none" opacity={0.4} stroke={colors.spark} strokeLinecap="round" strokeWidth={1.1} transform={`rotate(110 ${radius} ${radius})`} />
-            <Path d={ring(0.32)} fill="none" opacity={0.35} stroke={colors.spark} strokeLinecap="round" strokeWidth={1} transform={`rotate(230 ${radius} ${radius})`} />
+            <Path d={ring(0.62)} fill="none" opacity={0.6} stroke={colors.spark} strokeLinecap="round" strokeWidth={1.4} />
+            <Path d={ring(0.5)} fill="none" opacity={0.5} stroke={colors.glow} strokeLinecap="round" strokeWidth={1.2} transform={`rotate(70 ${radius} ${radius})`} />
+            <Path d={ring(0.42)} fill="none" opacity={0.45} stroke={colors.spark} strokeLinecap="round" strokeWidth={1} transform={`rotate(145 ${radius} ${radius})`} />
+            <Path d={ring(0.34)} fill="none" opacity={0.45} stroke={colors.glow} strokeLinecap="round" strokeWidth={1} transform={`rotate(215 ${radius} ${radius})`} />
+            <Path d={ring(0.26)} fill="none" opacity={0.4} stroke={colors.spark} strokeLinecap="round" strokeWidth={0.9} transform={`rotate(290 ${radius} ${radius})`} />
           </Svg>
         </Animated.View>
       </Animated.View>
