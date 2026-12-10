@@ -3,7 +3,10 @@ import { Image } from "expo-image";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { radius } from "../config/theme";
-import { useColors, useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
+import { useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
+
+// imageSurface is a light neutral in both themes, so the placeholder icon needs a darker gray than `muted`.
+const PLACEHOLDER_ICON = "#6B7280";
 
 type Size = "fill" | "thumb" | "card" | "hero";
 
@@ -30,7 +33,6 @@ export function ProductImage({
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -54,7 +56,7 @@ export function ProductImage({
           />
         </>
       ) : (
-        <Ionicons name="laptop-outline" size={iconSize} color={colors.muted} />
+        <Ionicons name="laptop-outline" size={iconSize} color={PLACEHOLDER_ICON} />
       )}
     </View>
   );

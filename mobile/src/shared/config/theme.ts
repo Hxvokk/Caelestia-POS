@@ -61,7 +61,7 @@ export const lightColors: ColorTokens = {
   dangerBackground: "#FFF0EF",
   skeleton: "#E5EBF4",
   skeletonStrong: "#BECBE0",
-  surfaceElevated: "#F0F3F8",
+  surfaceElevated: "#F5F7FB",
   imageSurface: "#F4F6FA",
   focus: "#174BD8",
   headerBackground: "#EAF0FF",
