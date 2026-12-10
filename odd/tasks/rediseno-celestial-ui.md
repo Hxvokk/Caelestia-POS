@@ -26,6 +26,18 @@ Documento de contexto del usuario (fuera del repo): Downloads/Caelestia_POS_Redi
 - T7 [S10] Fase 6: Perfil con iniciales del correo y selector de tema con iconos; Vendedores con iniciales e interruptor contrastante; Unidades con serie monoespaciada sin truncar; logos de marcas sobre fondo neutro. Hecho.
 - T8 Fase 7: revisión estática hecha (contraste de tokens calculado y ajustado; tsc, lint, export de Android y 195 pruebas ok). Pendiente del usuario: validar en dispositivo (ambos temas y Sistema, iPad y celular), rendimiento en Android real y un solo despliegue (imagen de la API v2 en Azure y `eas update`). Límites conocidos: botón primario en oscuro con 3,95:1 (paleta previa).
 
+## Fase de paleta y encabezado celestial (documento Caelestia_POS_Paleta.md)
+Referencias del usuario (fuera del repo): Downloads/Caelestia_POS_Paleta_Actualizada.zip (documento, 4 WebP de encabezado y 15 imágenes).
+- S13: "Implementa una identidad visual consistente en los modos claro, oscuro y sistema, respetando las referencias visuales generadas." / "Centraliza la paleta, los estilos y los componentes reutilizables. Evita duplicar código entre pantallas."
+- S14: "No modifiques las funcionalidades existentes, los datos, las reglas de negocio ni la estructura de navegación. Recuerda que únicamente existe una fotografía por modelo"
+- S15 (decisiones del usuario): "1. el asesor se queda como chat 2. Para la barra inferior hagamos lo que propones 3, Si aplica degradados 4, esta bien el orden" (barra fija con esquinas superiores redondeadas; degradados en botones y tarjetas destacadas; publicar una sola vez al final).
+- T9 Fase 1 paleta: tokens del documento con los roles correctos (claro: tarjeta azul pálido y superficie elevada blanca), colores semánticos, 6 degradados centrales; variantes de texto cuando el contraste no llega a 4,5:1. Pendiente.
+- T10 Fase 2 encabezado: 4 WebP en `assets/headers`, `CelestialHeader` (variante, intensidad, regreso en la fila del título), `BrandHeader` como envoltorio. Pendiente.
+- T11 Fase 3 componentes: `GradientBackground`, `PrimaryButton` con degradado, `SearchField`, `FilterChip`, adopción de `StatusBadge` y `SurfaceCard`; migrar 17 botones y copias de buscadores. Pendiente.
+- T12 Fase 4 fidelidad por pantalla y barra inferior fija con esquinas redondeadas. Pendiente.
+- T13 Fase 5 esfera con la paleta del documento. Pendiente.
+- T14 Fase 6 cierre: contraste, claro/oscuro/Sistema, export, una sola actualización. Pendiente.
+
 ## Log
 - L1 (usuario): "Lee completamente el archivo `Caelestia_POS_Contexto_Rediseno.md` y analiza todas las imágenes de referencia incluidas en la carpeta correspondiente. Utiliza este documento como contexto y dirección artística para mejorar el diseño visual de Caelestia POS. [...] No modifiques la lógica de negocio, la autenticación, los permisos, la base de datos ni las funcionalidades existentes. Ten especial cuidado con la compatibilidad entre los modos claro, oscuro y sistema. Presenta un plan de implementación por fases,"
 - L2 (usuario): "las referencias estaban mal, ya agregue las nuevas, ademas ten en cuenta que hay elementos que no existen en mi aplicacion esos no lo tomes en cuenta"
