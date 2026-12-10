@@ -230,6 +230,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
       <BrandHeader
         action={null}
         onBack={showBack ? () => router.back() : undefined}
+        soft={false}
         title="Asesor Caelestia"
       />
       <View style={styles.body}>

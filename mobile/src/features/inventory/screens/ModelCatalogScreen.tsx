@@ -309,8 +309,10 @@ export function ModelCatalogScreen() {
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <BrandHeader
         action={cartAction}
+        soft={false}
         subtitle="Explora nuestra selección de laptops"
         title="Catálogo"
+        variant="planet"
       />
       <View style={styles.body}>
         <FlatList

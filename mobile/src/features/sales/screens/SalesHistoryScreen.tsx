@@ -142,7 +142,10 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
       <BrandHeader
         action={null}
         onBack={showBack ? () => router.back() : undefined}
+        soft={false}
+        subtitle="Consulta y gestiona tus ventas"
         title="Historial de ventas"
+        variant="planet"
       />
       <View style={styles.body}>
         <ScrollView

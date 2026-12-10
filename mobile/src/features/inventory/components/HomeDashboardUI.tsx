@@ -8,10 +8,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
 import Svg, {
   Defs,
-  G,
   LinearGradient,
   Path,
   Stop,
@@ -20,101 +18,36 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { AnimatedCounter } from "../../../shared/ui/AnimatedCounter";
-import { HeaderArtwork } from "../../../shared/ui/HeaderArtwork";
+import { CelestialHeader } from "../../../shared/ui/CelestialHeader";
 
-/** Logo + wordmark. `textColor` and `accentColor` let screens without the navy header (like the login) set their own colors. */
-export function CaelestiaBrand({ textColor, accentColor }: { textColor?: string; accentColor?: string } = {}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View accessibilityLabel="Caelestia POS" accessible style={styles.brandLockup}>
-      <Svg height={38} viewBox="0 0 48 40" width={46}>
-        <Defs>
-          <LinearGradient id="caelestiaC" x1="0" x2="1" y1="0" y2="1">
-            <Stop offset="0" stopColor="#8FD8FF" />
-            <Stop offset="1" stopColor="#2F7BEA" />
-          </LinearGradient>
-          <LinearGradient id="caelestiaRing" x1="0" x2="1" y1="1" y2="0">
-            <Stop offset="0" stopColor="#4FA3F7" />
-            <Stop offset="1" stopColor="#7CC8FF" />
-          </LinearGradient>
-        </Defs>
-        <G transform="rotate(-26 24 20)">
-          <Path
-            d="M3 20A21 7 0 0 1 45 20"
-            fill="none"
-            stroke="#3B83E6"
-            strokeLinecap="round"
-            strokeWidth={2.6}
-          />
-        </G>
-        <Path
-          d="M30.4 13.6A9 9 0 1 0 30.4 26.4"
-          fill="none"
-          stroke="url(#caelestiaC)"
-          strokeLinecap="round"
-          strokeWidth={5}
-        />
-        <G transform="rotate(-26 24 20)">
-          <Path
-            d="M3 20A21 7 0 0 0 45 20"
-            fill="none"
-            stroke="url(#caelestiaRing)"
-            strokeLinecap="round"
-            strokeWidth={3.6}
-          />
-        </G>
-      </Svg>
-      <Text numberOfLines={1} style={[styles.brand, textColor ? { color: textColor } : null]}>
-        Caelestia <Text style={[styles.brandAccent, accentColor ? { color: accentColor } : null]}>POS</Text>
-      </Text>
-    </View>
-  );
-}
+export { CaelestiaBrand } from "../../../shared/ui/CaelestiaBrand";
 
 export function BrandHeader({
   title,
   subtitle,
   action,
   onBack,
+  variant = "orbital",
+  soft = true,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
   onBack?: () => void;
+  /** Header background family: "planet" (home, catalog, history) or "orbital" (everything else). */
+  variant?: "planet" | "orbital";
+  /** Reduced decorative intensity for forms and secondary screens. */
+  soft?: boolean;
 }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.header}>
-      <View pointerEvents="none" style={styles.headerArtwork}>
-        <HeaderArtwork />
-      </View>
-      <View style={styles.brandRow}>
-        {onBack ? (
-          <Pressable
-            accessibilityLabel="Volver"
-            accessibilityRole="button"
-            onPress={onBack}
-            style={[styles.profileButton, styles.backButton]}
-          >
-            <Ionicons name="arrow-back" size={23} color={colors.headerText} />
-          </Pressable>
-        ) : null}
-        <CaelestiaBrand />
-        {action !== undefined ? action : (
-          <Pressable
-            accessibilityLabel="Abrir perfil"
-            accessibilityRole="button"
-            onPress={() => router.push("/profile")}
-            style={styles.profileButton}
-          >
-            <Ionicons name="person-outline" size={23} color={colors.headerText} />
-          </Pressable>
-        )}
-      </View>
-      <Text style={styles.pageTitle}>{title}</Text>
-      {subtitle ? <Text style={styles.pageSubtitle}>{subtitle}</Text> : null}
-    </View>
+    <CelestialHeader
+      action={action}
+      onBack={onBack}
+      soft={soft}
+      subtitle={subtitle}
+      title={title}
+      variant={variant}
+    />
   );
 }
 
@@ -128,7 +61,7 @@ export function HomeFrame({
   const styles = useThemedStyles(createStyles);
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
-      <BrandHeader title="Inicio" subtitle="Gestiona tu punto de venta" />
+      <BrandHeader soft={false} subtitle="Gestiona tu punto de venta" title="Inicio" variant="planet" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -399,45 +332,6 @@ function PromoSkeleton() {
 
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.headerBackground },
-  header: {
-    position: "relative",
-    overflow: "hidden",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-    backgroundColor: colors.headerBackground,
-  },
-  headerArtwork: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    overflow: "hidden",
-  },
-  brandRow: { flexDirection: "row", alignItems: "center" },
-  brandLockup: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  brandMark: { width: 46, height: 38 },
-  brand: { flexShrink: 1, color: colors.headerText, fontSize: 19, fontWeight: "800" },
-  brandAccent: { color: colors.accent },
-  profileButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 21,
-    backgroundColor: colors.headerButton,
-  },
-  backButton: { marginRight: spacing.sm },
-  pageTitle: { marginTop: spacing.sm, color: colors.headerText, fontSize: 30, fontWeight: "800" },
-  pageSubtitle: { color: colors.headerMuted, fontSize: 15 },
   content: {
     flexGrow: 1,
     gap: spacing.lg,

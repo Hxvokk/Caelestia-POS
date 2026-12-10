@@ -373,7 +373,7 @@ export function LaptopModelDetailScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
-      <BrandHeader action={null} onBack={goBack} title="Detalle de modelo" />
+      <BrandHeader action={null} onBack={goBack} soft={false} title="Detalle de modelo" />
       <View style={styles.body}>{renderBody()}</View>
       {model?.imageUrl ? (
         <ImageZoomModal

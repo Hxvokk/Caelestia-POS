@@ -68,6 +68,7 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
       <BrandHeader
         action={null}
         onBack={showBack ? () => router.back() : undefined}
+        soft={false}
         title="Perfil"
       />
       <View style={styles.body}>
