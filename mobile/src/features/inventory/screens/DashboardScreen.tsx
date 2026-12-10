@@ -10,7 +10,9 @@ import {
   HomeActionCard,
   HomeErrorState,
   HomeFrame,
-  HomeMetricCard,
+  HomeCompactMetric,
+  HomeHeroMetric,
+  HomeRowMetric,
   HomeSectionTitle,
   HomeSkeleton,
 } from "../components/HomeDashboardUI";
@@ -83,38 +85,36 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
           {metrics ? (
             <>
               <HomeSectionTitle>Resumen del negocio</HomeSectionTitle>
+              <HomeHeroMetric
+                description="Ventas completadas"
+                format={(current) => formatPrice(current)}
+                icon="cart-outline"
+                onPress={() => router.push("/sales")}
+                title="Ventas acumuladas"
+                value={metrics.completedSalesTotal}
+              />
               <View style={styles.metricRow}>
-                <HomeMetricCard
-                  title="Ventas acumuladas"
-                  value={formatPrice(metrics.completedSalesTotal)}
-                  description="Ventas completadas"
-                  icon="cart-outline"
-                  tone="blue"
-                />
-                <HomeMetricCard
-                  title="Unidades vendidas"
-                  value={String(metrics.soldUnits)}
-                  description="Equipos vendidos"
+                <HomeCompactMetric
                   icon="bag-check-outline"
-                  tone="indigo"
+                  label="Vendidos"
+                  onPress={() => router.push({ pathname: "/admin/units", params: { status: "vendida" } })}
+                  tone="info"
+                  value={metrics.soldUnits}
                 />
-              </View>
-              <View style={styles.metricRow}>
-                <HomeMetricCard
-                  title="Unidades disponibles"
-                  value={String(metrics.availableUnits)}
-                  description="Disponibles para venta"
+                <HomeCompactMetric
                   icon="laptop-outline"
-                  tone="green"
-                />
-                <HomeMetricCard
-                  title="Modelos registrados"
-                  value={String(metrics.registeredModels)}
-                  description="En el catálogo"
-                  icon="layers-outline"
-                  tone="teal"
+                  label="Disponibles"
+                  onPress={() => router.push({ pathname: "/admin/units", params: { status: "disponible" } })}
+                  tone="success"
+                  value={metrics.availableUnits}
                 />
               </View>
+              <HomeRowMetric
+                icon="layers-outline"
+                label="Modelos registrados"
+                onPress={() => router.push("/admin/models")}
+                value={metrics.registeredModels}
+              />
               <HomeActionCard
                 icon="settings-outline"
                 title="Administración"

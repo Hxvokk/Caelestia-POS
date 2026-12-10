@@ -19,6 +19,7 @@ import Svg, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { AnimatedCounter } from "../../../shared/ui/AnimatedCounter";
 import { HeaderArtwork } from "../../../shared/ui/HeaderArtwork";
 
 /** Logo + wordmark. `textColor` and `accentColor` let screens without the navy header (like the login) set their own colors. */
@@ -169,30 +170,135 @@ export function HomeSectionTitle({ children }: { children: string }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-export function HomeMetricCard({
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+/** Main metric of the home: full-width card with a deep blue gradient and faint orbital curves. */
+export function HomeHeroMetric({
   title,
   value,
+  format,
   description,
   icon,
-  tone,
+  onPress,
 }: {
   title: string;
-  value: string;
+  value: number;
+  format?: (current: number) => string;
   description: string;
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  tone: "blue" | "indigo" | "green" | "teal";
+  icon: IconName;
+  onPress?: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const body = (
+    <>
+      <View pointerEvents="none" style={styles.heroArtwork}>
+        <Svg height="100%" preserveAspectRatio="none" viewBox="0 0 300 140" width="100%">
+          <Defs>
+            <LinearGradient id="heroGradient" x1="0" x2="1" y1="0" y2="1">
+              <Stop offset="0" stopColor="#2558E8" />
+              <Stop offset="1" stopColor="#0F2160" />
+            </LinearGradient>
+          </Defs>
+          <Path d="M0 0H300V140H0Z" fill="url(#heroGradient)" />
+          <Path d="M120 150C190 70 250 40 310 10" fill="none" opacity={0.25} stroke="#FFFFFF" strokeWidth={1} />
+          <Path d="M170 150C230 90 270 70 310 50" fill="none" opacity={0.18} stroke="#FFFFFF" strokeWidth={1.4} />
+        </Svg>
+      </View>
+      <View style={styles.heroHead}>
+        <View style={styles.heroIcon}>
+          <Ionicons name={icon} size={20} color="#FFFFFF" />
+        </View>
+        <Text style={styles.heroTitle}>{title}</Text>
+      </View>
+      <AnimatedCounter format={format} style={styles.heroValue} value={value} />
+      <Text style={styles.heroDescription}>{description}</Text>
+    </>
+  );
+  if (!onPress) return <View style={styles.heroCard}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.heroCard, pressed && styles.pressed]}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+/** Small centered metric (icon, figure and label), two per row. */
+export function HomeCompactMetric({
+  label,
+  value,
+  icon,
+  tone,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  icon: IconName;
+  tone: "info" | "success";
+  onPress?: () => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const iconColor = tone === "success" ? colors.success : colors.primary;
+  const body = (
+    <>
+      <View style={[styles.compactIcon, tone === "success" ? styles.compactIconSuccess : styles.compactIconInfo]}>
+        <Ionicons name={icon} size={22} color={iconColor} />
+      </View>
+      <AnimatedCounter style={styles.compactValue} value={value} />
+      <Text style={styles.compactLabel}>{label}</Text>
+    </>
+  );
+  if (!onPress) return <View style={styles.compactCard}>{body}</View>;
   return (
-    <View style={[styles.metricCard, styles[`metric${tone}`]]}>
-      <Ionicons name={icon} size={23} color={colors.primary} />
-      <Text style={styles.metricTitle}>{title}</Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.metricValue}>
-        {value}
-      </Text>
-      <Text style={styles.metricDescription}>{description}</Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.compactCard, pressed && styles.pressed]}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+/** Metric shown as a row with a chevron, for figures that lead to a list. */
+export function HomeRowMetric({
+  label,
+  value,
+  icon,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  icon: IconName;
+  onPress?: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const body = (
+    <>
+      <View style={[styles.compactIcon, styles.compactIconInfo]}>
+        <Ionicons name={icon} size={22} color={colors.primary} />
+      </View>
+      <View style={styles.rowCopy}>
+        <AnimatedCounter style={styles.rowValue} value={value} />
+        <Text style={styles.compactLabel}>{label}</Text>
+      </View>
+      {onPress ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : null}
+    </>
+  );
+  if (!onPress) return <View style={styles.rowCard}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.rowCard, pressed && styles.pressed]}
+    >
+      {body}
+    </Pressable>
   );
 }
 
@@ -411,27 +517,47 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     opacity: 0.42,
   },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800" },
-  metricCard: {
-    flex: 1,
-    minHeight: 138,
+  heroCard: {
     gap: spacing.xs,
+    overflow: "hidden",
+    padding: spacing.lg,
+    borderRadius: 22,
+    backgroundColor: "#12266F",
+  },
+  heroArtwork: { ...StyleSheet.absoluteFill },
+  heroHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  heroIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FFFFFF2E" },
+  heroTitle: { color: "#E7ECF7", fontSize: 15, fontWeight: "700" },
+  heroValue: { color: "#FFFFFF", fontSize: 36, fontWeight: "800", marginTop: spacing.xs },
+  heroDescription: { color: "#C9D6F5", fontSize: 13 },
+  compactCard: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceElevated,
+  },
+  compactIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14 },
+  compactIconInfo: { backgroundColor: colors.blueBackground },
+  compactIconSuccess: { backgroundColor: colors.successBackground },
+  compactValue: { color: colors.text, fontSize: 26, fontWeight: "800" },
+  compactLabel: { color: colors.muted, fontSize: 13, fontWeight: "600" },
+  rowCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 15,
-    shadowColor: colors.navy,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceElevated,
   },
-  metricblue: { backgroundColor: colors.blueBackground },
-  metricindigo: { backgroundColor: colors.indigoBackground },
-  metricgreen: { backgroundColor: colors.successBackground },
-  metricteal: { backgroundColor: colors.tealBackground },
-  metricTitle: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  metricValue: { color: colors.primaryDark, fontSize: 22, fontWeight: "800" },
-  metricDescription: { color: colors.muted, fontSize: 11, lineHeight: 15 },
+  rowCopy: { flex: 1 },
+  rowValue: { color: colors.text, fontSize: 24, fontWeight: "800" },
   actionCard: {
     minHeight: 78,
     flexDirection: "row",
