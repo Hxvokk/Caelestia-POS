@@ -15,18 +15,24 @@ import {
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useSessionStore } from "../store/sessionStore";
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Oscuro" },
-  { value: "system", label: "Sistema" },
+const THEME_OPTIONS: { value: ThemePreference; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+  { value: "light", label: "Claro", icon: "sunny-outline" },
+  { value: "dark", label: "Oscuro", icon: "moon-outline" },
+  { value: "system", label: "Sistema", icon: "phone-portrait-outline" },
 ];
+
+// Initials from the account e-mail ("user@user.com" -> "US"); there is no name in the account data.
+function initialsOf(email: string | undefined): string | null {
+  const letters = (email?.split("@")[0] ?? "").replace(/[^\p{L}]/gu, "");
+  return letters.length > 0 ? letters.slice(0, 2).toUpperCase() : null;
+}
 
 export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const currentUser = useSessionStore((state) => state.currentUser);
   const email = useSessionStore((state) => state.session?.user.email);
-  const { preference, scheme, setPreference } = useThemePreference();
+  const { preference, setPreference } = useThemePreference();
   const [error, setError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -73,7 +79,11 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
         >
           <View style={styles.headerRow}>
             <View style={styles.avatar}>
-              <Ionicons name="person" size={34} color={colors.primary} />
+              {initialsOf(email) ? (
+                <Text style={styles.avatarText}>{initialsOf(email)}</Text>
+              ) : (
+                <Ionicons name="person" size={34} color={colors.primary} />
+              )}
             </View>
             <View style={styles.headerCopy}>
               <Text style={styles.title}>Mi cuenta</Text>
@@ -106,12 +116,6 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
 
           <Text style={styles.sectionTitle}>Apariencia</Text>
           <View style={styles.themeRow}>
-            <Ionicons
-              name={scheme === "dark" ? "moon-outline" : "sunny-outline"}
-              size={26}
-              color={colors.primary}
-            />
-            <Text style={styles.themeLabel}>Tema</Text>
             <View accessibilityRole="radiogroup" style={styles.segment}>
               {THEME_OPTIONS.map((option) => {
                 const active = preference === option.value;
@@ -123,6 +127,7 @@ export function ProfileScreen({ showBack = true }: { showBack?: boolean } = {}) 
                     onPress={() => setPreference(option.value)}
                     style={[styles.segmentOption, active && styles.segmentOptionActive]}
                   >
+                    <Ionicons name={option.icon} size={17} color={active ? colors.onPrimary : colors.muted} />
                     <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
                       {option.label}
                     </Text>
@@ -190,8 +195,11 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 32,
+    borderWidth: 2,
+    borderColor: colors.primary,
     backgroundColor: colors.blueBackground,
   },
+  avatarText: { color: colors.primary, fontSize: 22, fontWeight: "800" },
   title: { color: colors.text, fontSize: 22, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   sectionTitle: { marginTop: spacing.xs, color: colors.text, fontSize: 16, fontWeight: "800" },
@@ -206,23 +214,17 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   infoLabel: { color: colors.muted, fontSize: 13 },
   infoValue: { color: colors.text, fontSize: 16, fontWeight: "800" },
   divider: { height: 1, backgroundColor: colors.border },
-  themeRow: {
-    minHeight: 56,
+  themeRow: { borderRadius: 14, backgroundColor: colors.blueBackground, padding: 4 },
+  segment: { flexDirection: "row", gap: 4 },
+  segmentOption: {
+    flex: 1,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: 14,
-    backgroundColor: colors.blueBackground,
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 11,
   },
-  themeLabel: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
-  segment: {
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-  },
-  segmentOption: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
   segmentOptionActive: { backgroundColor: colors.primary },
   segmentText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   segmentTextActive: { color: colors.onPrimary },
@@ -251,7 +253,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.danger,
+    borderColor: `${colors.danger}99`,
     borderRadius: 12,
     backgroundColor: colors.dangerBackground,
   },

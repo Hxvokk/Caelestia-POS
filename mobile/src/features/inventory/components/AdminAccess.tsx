@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Platform,
   Animated,
   Easing,
   Image,
@@ -203,6 +204,7 @@ export function AdminListRow({
   footer,
   right,
   onPress,
+  monospaceTitle = false,
 }: {
   icon: AdminIcon;
   imageUrl?: string | null;
@@ -216,6 +218,8 @@ export function AdminListRow({
   eyebrow?: string;
   /** Full-width block under the row, e.g. a stats box. */
   footer?: ReactNode;
+  /** Serial numbers and similar identifiers: monospace and never truncated. */
+  monospaceTitle?: boolean;
   badge?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
@@ -247,7 +251,7 @@ export function AdminListRow({
             </Text>
           </View>
         ) : null}
-        <Text numberOfLines={2} style={styles.rowTitle}>
+        <Text numberOfLines={monospaceTitle ? undefined : 2} style={[styles.rowTitle, monospaceTitle && styles.rowTitleMono]}>
           {title}
         </Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
@@ -703,6 +707,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
+  rowTitleMono: { fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 15 },
   rowEyebrow: {
     alignSelf: "flex-start",
     maxWidth: "100%",

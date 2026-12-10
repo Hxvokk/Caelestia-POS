@@ -117,12 +117,13 @@ export function VendorsAdminScreen() {
               />
             }
             icon="person-outline"
+            monogram={vendor.name}
             right={
               <Switch
                 accessibilityLabel={`${vendor.isActive ? "Desactivar" : "Activar"} acceso de ${vendor.name}`}
                 onValueChange={() => setPending(vendor)}
-                thumbColor={colors.surface}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#FFFFFF"
+                trackColor={{ false: colors.skeletonStrong, true: colors.primary }}
                 value={vendor.isActive}
               />
             }

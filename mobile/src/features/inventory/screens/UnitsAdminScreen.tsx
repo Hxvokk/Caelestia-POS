@@ -158,6 +158,7 @@ export function UnitsAdminScreen() {
               eyebrow={unit.brandName}
               icon="cube-outline"
               imageUrl={model?.imageUrl}
+              monospaceTitle
               largeImage
               onPress={
                 unit.status === "disponible"
