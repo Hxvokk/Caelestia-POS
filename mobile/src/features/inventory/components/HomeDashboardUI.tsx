@@ -445,7 +445,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     paddingBottom: spacing.xl,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.screenBackground,
   },
   promo: {
     position: "relative",

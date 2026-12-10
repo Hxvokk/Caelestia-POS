@@ -86,7 +86,7 @@ const createStyles = (colors: ColorTokens) =>
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: 24,
-      backgroundColor: colors.background,
+      backgroundColor: colors.surface,
       color: colors.text,
       fontSize: 15,
     },

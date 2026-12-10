@@ -405,7 +405,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     overflow: "hidden",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.screenBackground,
   },
   formScroll: { flexGrow: 0, flexShrink: 1 },
   formContent: {

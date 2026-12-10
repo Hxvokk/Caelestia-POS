@@ -342,7 +342,7 @@ const createStyles = (colors: ColorTokens) =>
       overflow: "hidden",
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.screenBackground,
     },
     orbBig: { alignItems: "center", paddingTop: spacing.lg, paddingBottom: spacing.sm },
     orbBar: {

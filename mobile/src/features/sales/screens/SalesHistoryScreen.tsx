@@ -329,7 +329,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     overflow: "hidden",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.screenBackground,
   },
   content: { gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.xl },
   contentFill: { flexGrow: 1 },
@@ -344,7 +344,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 14,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
   filterButton: {
