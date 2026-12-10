@@ -1,83 +1,71 @@
-import { useEffect, useState } from "react";
-import {
-  Animated,
-  Easing,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import {
+  compareLaptops,
   getLaptopRecommendations,
-  type LaptopRecommendationResponse,
+  type RecommendedLaptop,
 } from "../../../shared/api/advisorApi";
 import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryApi";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
-import { AdminSelect } from "../../inventory/components/AdminAccess";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
-import { ComparisonPanel } from "../components/ComparisonPanel";
 import { formatPrice } from "../../sales/utils/formatPrice";
-import { ProductImage } from "../../../shared/ui/ProductImage";
+import { AIOrb, type OrbState } from "../components/AIOrb";
+import { ChatBubble } from "../components/ChatBubble";
+import { ChatComposer } from "../components/ChatComposer";
+import { ComparisonTable } from "../components/ComparisonTable";
+import { RecommendationCard } from "../components/RecommendationCard";
+import { hasUseDescription, mentionedBrands, parseBudget } from "../utils/advisorText";
 
-const NO_PREFERENCE = { value: "", label: "Sin preferencia" };
-const SOFTWARE_OPTIONS = [NO_PREFERENCE, { value: "Windows", label: "Windows" }, { value: "macOS", label: "macOS" }];
-function gbOptions(values: number[]) {
-  return [
-    NO_PREFERENCE,
-    ...[...new Set(values)].sort((a, b) => a - b).map((gb) => ({ value: String(gb), label: `${gb} GB` })),
-  ];
-}
-
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-type Phase = "form" | "loading" | "results" | "error";
-
-const NEEDS_LIMIT = 1000;
 const DEFAULT_BUDGET_CAP = 100000;
+const NEEDS_LIMIT = 1000;
+const QUESTION_LIMIT = 300;
+const USE_CHIPS = ["Oficina", "Programación", "Videojuegos", "Diseño"];
+const QUESTION_CHIPS = [
+  "¿Cuál es mejor?",
+  "Diferencias clave",
+  "¿Cuál rinde más para mi uso?",
+  "¿Mejor relación calidad-precio?",
+];
+const GREETING =
+  "¡Hola! Soy Caelestia. Cuéntame qué tipo de laptop necesitas y cuál es tu presupuesto, y te ayudaré a encontrar la mejor opción.";
 
-/** Keeps digits and a single decimal separator. */
-// The budget is stored as plain digits (whole pesos) and shown with thousands separators: 70000 -> 70,000.
-function sanitizeAmount(value: string): string {
-  return value.replace(/\D/g, "").replace(/^0+/, "");
-}
+type Message =
+  | { id: string; kind: "text"; role: "assistant" | "user"; text: string; source?: "ai" | "rules" }
+  | { id: string; kind: "recommendations"; models: RecommendedLaptop[]; note: string | null }
+  | { id: string; kind: "error"; text: string; budget: number; needs: string };
 
-function formatAmountInput(digits: string): string {
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
+// A message without its id: the id is assigned when it is appended.
+type NewMessage = Message extends infer M ? (M extends Message ? Omit<M, "id"> : never) : never;
 
-function parseOptionalPositiveInteger(value: string): number | null | undefined {
-  if (!value.trim()) return null;
-  if (!/^\d+$/.test(value.trim())) return undefined;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
+type Draft = { needs: string; budget: number | null };
 
+let messageCounter = 0;
+const newId = () => `m${++messageCounter}`;
+const greeting = (): Message => ({ id: "greeting", kind: "text", role: "assistant", text: GREETING });
+
+/**
+ * The advisor as a text chat. The customer writes what they need and their budget; the app reads the
+ * amount from the message (asking for it when it is missing) and uses the same recommendation and comparison
+ * endpoints as before. Nothing here listens to audio.
+ */
 export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } = {}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
-  const [phase, setPhase] = useState<Phase>("form");
-  const [budget, setBudget] = useState("");
-  const [needs, setNeeds] = useState("");
-  const [software, setSoftware] = useState("");
-  const [minimumRam, setMinimumRam] = useState("");
-  const [minimumStorage, setMinimumStorage] = useState("");
-  const [requiredGpu, setRequiredGpu] = useState("");
-  const [showOptional, setShowOptional] = useState(false);
-  const [result, setResult] = useState<LaptopRecommendationResponse | null>(null);
-  const [errors, setErrors] = useState<{ budget?: string; needs?: string; optional?: string }>({});
-  const [serviceError, setServiceError] = useState<string | null>(null);
-  const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
-  const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [messages, setMessages] = useState<Message[]>([greeting()]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState<"recommending" | "asking" | null>(null);
+  const [draft, setDraft] = useState<Draft>({ needs: "", budget: null });
+  const [lastNeeds, setLastNeeds] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [ramOptions, setRamOptions] = useState(gbOptions([]));
-  const [storageOptions, setStorageOptions] = useState(gbOptions([]));
+  const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
+  const [brandNames, setBrandNames] = useState<string[]>([]);
+  const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
 
   // The budget is capped at the price of the most expensive laptop that has stock.
   useEffect(() => {
@@ -85,16 +73,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     Promise.all([getLaptopModels(), getLaptopUnits({ status: "disponible" })])
       .then(([models, units]) => {
         if (!active) return;
-        setModelImages(
-          new Map(models.flatMap((model) => (model.imageUrl ? [[model.id, model.imageUrl] as const] : []))),
-        );
+        setModelImages(new Map(models.flatMap((model) => (model.imageUrl ? [[model.id, model.imageUrl] as const] : []))));
+        setBrandNames([...new Set(models.map((model) => model.brandName))]);
         const stocked = new Set(units.map((unit) => unit.modelId));
         const prices = models.filter((model) => stocked.has(model.id)).map((model) => model.price);
         if (prices.length > 0) setBudgetCap(Math.ceil(Math.max(...prices)));
-        // Only values that real models with stock have, so every option can produce results.
-        const available = models.filter((model) => stocked.has(model.id));
-        setRamOptions(gbOptions(available.flatMap((model) => (model.ramGb !== null ? [model.ramGb] : []))));
-        setStorageOptions(gbOptions(available.map((model) => model.storageGb)));
       })
       .catch(() => undefined);
     return () => {
@@ -102,682 +85,310 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
     };
   }, []);
 
-  // Starts a fresh recommendation: clears every field, the result and the selected models.
-  const resetForm = () => {
-    setBudget("");
-    setNeeds("");
-    setSoftware("");
-    setMinimumRam("");
-    setMinimumStorage("");
-    setRequiredGpu("");
-    setShowOptional(false);
-    setErrors({});
-    setServiceError(null);
-    setResult(null);
+  const latest = useMemo(() => {
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const message = messages[index];
+      if (message.kind === "recommendations") return message;
+    }
+    return null;
+  }, [messages]);
+  const recommended = useMemo(() => latest?.models ?? [], [latest]);
+  const lastMessage = messages[messages.length - 1];
+  const orbState: OrbState = busy
+    ? "thinking"
+    : lastMessage.kind === "error"
+      ? "error"
+      : recommended.length > 0
+        ? "done"
+        : "idle";
+  const isWelcome = messages.length === 1;
+
+  const append = (message: NewMessage) =>
+    setMessages((current) => [...current, { ...message, id: newId() } as Message]);
+  const say = (text: string, source?: "ai" | "rules") => append({ kind: "text", role: "assistant", text, source });
+
+  const resetChat = () => {
+    setMessages([greeting()]);
+    setInput("");
+    setDraft({ needs: "", budget: null });
+    setLastNeeds("");
     setSelectedIds([]);
-    setPhase("form");
   };
 
-  const submit = async () => {
-    const parsedBudget = Number(budget);
-    const parsedRam = parseOptionalPositiveInteger(minimumRam);
-    const parsedStorage = parseOptionalPositiveInteger(minimumStorage);
-    const nextErrors: typeof errors = {};
-    if (!budget.trim() || !Number.isFinite(parsedBudget) || parsedBudget <= 0) {
-      nextErrors.budget = "Ingresa un presupuesto válido.";
-    } else if (parsedBudget > budgetCap) {
-      nextErrors.budget = `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`;
-    }
-    if (!needs.trim()) {
-      nextErrors.needs = "Describe brevemente lo que necesita el cliente.";
-    }
-    if (parsedRam === undefined || parsedStorage === undefined) {
-      nextErrors.optional = "La RAM y el almacenamiento mínimos deben ser enteros positivos.";
-      setShowOptional(true);
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    setServiceError(null);
-    setResult(null);
+  const runRecommendation = async (budget: number, needs: string) => {
+    setBusy("recommending");
     setSelectedIds([]);
-    setPhase("loading");
     try {
-      setResult(
-        await getLaptopRecommendations({
-          budget: parsedBudget,
-          needs: needs.trim(),
-          software: software.trim() || null,
-          minimumRamGb: parsedRam ?? null,
-          minimumStorageGb: parsedStorage ?? null,
-          requiredGpu: requiredGpu.trim() || null,
-        }),
+      const result = await getLaptopRecommendations({
+        budget,
+        needs: needs.slice(0, NEEDS_LIMIT),
+        software: null,
+        minimumRamGb: null,
+        minimumStorageGb: null,
+        requiredGpu: null,
+      });
+      setLastNeeds(needs);
+      setDraft({ needs: "", budget: null });
+      const models = result.recommendations;
+      if (models.length === 0) {
+        say(result.message || "No encontré laptops disponibles para esa solicitud. Prueba con otro presupuesto.");
+        return;
+      }
+      const missingBrands = mentionedBrands(needs, brandNames).filter(
+        (brand) => !models.some((model) => model.brandName.toLowerCase() === brand.toLowerCase()),
       );
-      setPhase("results");
-    } catch (requestError) {
-      setServiceError(getApiErrorMessage(requestError));
-      setPhase("error");
+      const brandNote =
+        missingBrands.length > 0
+          ? `No encontré modelos ${missingBrands.join(", ")} disponibles dentro de ${formatPrice(budget)}; te muestro las mejores opciones disponibles.`
+          : null;
+      const note = [result.message, brandNote].filter(Boolean).join(" ") || null;
+      append({ kind: "recommendations", models, note });
+    } catch (error) {
+      append({ kind: "error", text: getApiErrorMessage(error), budget, needs });
+    } finally {
+      setBusy(null);
     }
   };
 
-  const bottomPadding = Math.max(insets.bottom, spacing.md);
+  const askAboutModels = async (question: string) => {
+    if (question.length > QUESTION_LIMIT) {
+      say(`Tu pregunta es muy larga; resúmela en menos de ${QUESTION_LIMIT} caracteres.`);
+      return;
+    }
+    const modelIds = selectedIds.length > 0 ? selectedIds : recommended.map((model) => model.modelId);
+    setBusy("asking");
+    try {
+      const response = await compareLaptops({ modelIds, question, needs: lastNeeds || null });
+      say(response.answer, response.usedAi ? "ai" : "rules");
+    } catch (error) {
+      say(getApiErrorMessage(error));
+    } finally {
+      setBusy(null);
+    }
+  };
 
-  const renderBody = () => {
-    if (phase === "loading") return <LoadingState />;
+  const send = async (raw: string) => {
+    const text = raw.trim();
+    if (!text || busy) return;
+    append({ kind: "text", role: "user", text });
+    setInput("");
 
-    if (phase === "error") {
-      return (
-        <View style={styles.stateWrap}>
-          <View style={[styles.stateIcon, styles.stateIconError]}>
-            <Ionicons name="laptop-outline" size={58} color={colors.danger} />
-            <View style={styles.errorBadge}>
-              <Ionicons name="alert" size={16} color={colors.onPrimary} />
-            </View>
-          </View>
-          <Text style={styles.stateTitle}>Servicio no disponible</Text>
-          <Text style={styles.stateDescription}>
-            No se pudieron generar recomendaciones en este momento.{" "}
-            {serviceError ?? "Por favor, inténtalo de nuevo."}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void submit()}
-            style={({ pressed }) => [styles.primaryButton, styles.stateButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="refresh" size={21} color={colors.onPrimary} />
-            <Text style={styles.primaryButtonText}>Reintentar</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setPhase("form")}
-            style={({ pressed }) => [styles.secondaryButton, styles.stateButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="create-outline" size={20} color={colors.primary} />
-            <Text style={styles.secondaryButtonText}>Editar solicitud</Text>
-          </Pressable>
-        </View>
-      );
+    const reading = parseBudget(text);
+    const nothingPending = draft.needs === "" && draft.budget === null;
+    // With models on screen, a message without an amount is a question about them.
+    if (recommended.length > 0 && reading.amount === null && !reading.ambiguous && nothingPending) {
+      await askAboutModels(text);
+      return;
+    }
+    if (reading.ambiguous) {
+      say("Veo varias cifras en tu mensaje. ¿Cuál es tu presupuesto máximo en pesos? Por ejemplo: 25,000.");
+      return;
     }
 
-    if (phase === "results" && result) {
-      const hasResults = result.recommendations.length > 0;
-      return (
-        <>
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            <View style={styles.resultsHeader}>
-              <View style={styles.checkBadge}>
-                <Ionicons name={hasResults ? "checkmark" : "search"} size={20} color={colors.onPrimary} />
-              </View>
-              <View style={styles.resultsCopy}>
-                <Text style={styles.sectionTitle}>
-                  {hasResults ? "Recomendaciones" : "Sin coincidencias"}
-                </Text>
-                <Text style={styles.muted}>
-                  {hasResults
-                    ? "Laptops que se adaptan a tus necesidades."
-                    : "No encontramos laptops para esta solicitud."}
-                </Text>
-              </View>
-            </View>
-            {result.message ? <Text style={styles.muted}>{result.message}</Text> : null}
-            {hasResults ? (
-              <Text style={styles.muted}>
-                Marca con la casilla los modelos que quieras comparar o sobre los que quieras preguntar.
-              </Text>
-            ) : null}
-
-            {result.recommendations.map((model) => (
-              <Pressable
-                key={model.modelId}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({ pathname: "/models/[id]", params: { id: String(model.modelId) } })
-                }
-                style={({ pressed }) => [styles.modelCard, pressed && styles.pressed]}
-              >
-                <View style={styles.modelTop}>
-                  <View style={styles.modelImage}>
-                    <ProductImage size="fill" uri={modelImages.get(model.modelId)}
-                accessibilityLabel={`Imagen de ${model.brandName} ${model.modelName}`} />
-                  </View>
-                  <View style={styles.modelInfo}>
-                    <Text style={styles.modelBrand}>{model.brandName}</Text>
-                    <Text numberOfLines={2} style={styles.modelName}>
-                      {model.modelName}
-                    </Text>
-                    <View style={styles.priceChip}>
-                      <Text style={styles.priceText}>{formatPrice(model.price)}</Text>
-                    </View>
-                  </View>
-                  <Pressable
-                    accessibilityLabel={`Seleccionar ${model.brandName} ${model.modelName} para comparar`}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selectedIds.includes(model.modelId) }}
-                    hitSlop={8}
-                    onPress={() =>
-                      setSelectedIds((current) =>
-                        current.includes(model.modelId)
-                          ? current.filter((id) => id !== model.modelId)
-                          : [...current, model.modelId],
-                      )
-                    }
-                  >
-                    <Ionicons
-                      name={selectedIds.includes(model.modelId) ? "checkbox" : "square-outline"}
-                      size={26}
-                      color={selectedIds.includes(model.modelId) ? colors.primary : colors.muted}
-                    />
-                  </Pressable>
-                </View>
-                <SpecLine icon="hardware-chip-outline" text={model.processorOrChip} />
-                <SpecLine
-                  icon="albums-outline"
-                  text={`${
-                    model.ramGb !== null
-                      ? `RAM ${model.ramGb} GB`
-                      : model.unifiedMemoryGb !== null
-                        ? `Memoria ${model.unifiedMemoryGb} GB`
-                        : "Memoria no especificada"
-                  } · ${model.storageGb} GB de almacenamiento`}
-                />
-                <SpecLine icon="game-controller-outline" text={`GPU: ${model.gpu ?? "No especificada"}`} />
-                <Text style={styles.matchSummary}>{model.matchSummary}</Text>
-                {model.limitations.map((limitation) => (
-                  <Text key={limitation} style={styles.limitation}>
-                    • {limitation}
-                  </Text>
-                ))}
-              </Pressable>
-            ))}
-
-            {selectedIds.length > 0 ? (
-              <ComparisonPanel
-                models={result.recommendations.filter((model) => selectedIds.includes(model.modelId))}
-                needs={needs}
-              />
-            ) : null}
-
-            <View style={styles.noteCard}>
-              <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
-              <View style={styles.noteCopy}>
-                <Text style={styles.noteTitle}>Nota</Text>
-                <Text style={styles.noteText}>
-                  {result.usedAi
-                    ? "Estas recomendaciones fueron generadas con ayuda de un asesor de inteligencia artificial."
-                    : "Estas recomendaciones se generaron con reglas locales del catálogo."}{" "}
-                  Solo se consideran modelos con unidades disponibles que respetan el presupuesto.
-                </Text>
-              </View>
-            </View>
-          </ScrollView>
-          <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={resetForm}
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-            >
-              <Ionicons name="refresh" size={21} color={colors.primary} />
-              <Text style={styles.secondaryButtonText}>Nueva recomendación</Text>
-            </Pressable>
-          </View>
-        </>
-      );
+    const budget = reading.amount ?? draft.budget;
+    const needs = hasUseDescription(text) ? [draft.needs, text].filter(Boolean).join(" ") : draft.needs;
+    if (budget === null) {
+      setDraft({ needs, budget: null });
+      say("¿Cuánto presupuesto tienes contemplado? Escríbelo en pesos, por ejemplo 25,000.");
+      return;
     }
+    if (budget > budgetCap) {
+      setDraft({ needs, budget: null });
+      say(`Por ahora puedo recomendar modelos de hasta ${formatPrice(budgetCap)}. ¿Con qué presupuesto quieres que busque?`);
+      return;
+    }
+    const needsToUse = needs || lastNeeds;
+    if (!needsToUse) {
+      setDraft({ needs: "", budget });
+      say("¿Para qué usarás la laptop? Por ejemplo: oficina, programación, videojuegos o diseño.");
+      return;
+    }
+    await runRecommendation(budget, needsToUse);
+  };
 
-    return (
-      <>
-        <ScrollView
-          bounces={false}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          overScrollMode="never"
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.subtitle}>
-            Cuéntanos el presupuesto y lo que necesita el cliente para recomendarte modelos
-            disponibles.
-          </Text>
-
-          <FieldLabel icon="cash-outline" required text="Presupuesto máximo (MXN)" />
-          <View style={[styles.inputBox, errors.budget && styles.inputBoxError]}>
-            <Text style={styles.currency}>$</Text>
-            <TextInput
-              accessibilityLabel="Presupuesto máximo en pesos mexicanos"
-              keyboardType="number-pad"
-              onChangeText={(value) => {
-                // Keep only digits; a digit that would pass the cap is ignored and the warning is shown.
-                const cleaned = sanitizeAmount(value);
-                const amount = Number(cleaned);
-                if (Number.isFinite(amount) && amount > budgetCap) {
-                  // Ignore the extra digit and keep what was already typed.
-                  setErrors((current) => ({
-                    ...current,
-                    budget: `El presupuesto máximo permitido es ${formatPrice(budgetCap)}.`,
-                  }));
-                  return;
-                }
-                setBudget(cleaned);
-                setErrors((current) => ({ ...current, budget: undefined }));
-              }}
-              placeholder="Ej. 25,000"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
-              value={formatAmountInput(budget)}
-            />
-            {budget ? (
-              <Pressable
-                accessibilityLabel="Borrar presupuesto"
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => setBudget("")}
-              >
-                <Ionicons name="close-circle-outline" size={22} color={colors.muted} />
-              </Pressable>
-            ) : null}
-          </View>
-          {errors.budget ? (
-            <FieldError text={errors.budget} />
-          ) : (
-            <Text style={styles.counter}>Máximo permitido: {formatPrice(budgetCap)}</Text>
-          )}
-
-          <FieldLabel icon="laptop-outline" required text="Necesidades de uso" />
-          <TextInput
-            accessibilityLabel="Descripción de necesidades"
-            maxLength={NEEDS_LIMIT}
-            multiline
-            onChangeText={(value) => {
-              setNeeds(value);
-              setErrors((current) => ({ ...current, needs: undefined }));
-            }}
-            placeholder="Describe el uso o las tareas que realizará"
-            placeholderTextColor={colors.muted}
-            style={[styles.inputBox, styles.multiline, errors.needs && styles.inputBoxError]}
-            value={needs}
-          />
-          <Text style={styles.counter}>
-            {needs.length}/{NEEDS_LIMIT}
-          </Text>
-          {errors.needs ? <FieldError text={errors.needs} /> : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showOptional }}
-            onPress={() => setShowOptional((open) => !open)}
-            style={styles.optionalToggle}
-          >
-            <Ionicons name="options-outline" size={22} color={colors.primary} />
-            <Text style={styles.optionalText}>Requisitos opcionales</Text>
-            <Ionicons
-              name={showOptional ? "chevron-up" : "chevron-down"}
-              size={22}
-              color={colors.muted}
-            />
-          </Pressable>
-
-          {showOptional ? (
-            <View style={styles.optionalCard}>
-              <AdminSelect label="Software requerido" onChange={setSoftware} options={SOFTWARE_OPTIONS} value={software} />
-              <AdminSelect label="RAM mínima" onChange={setMinimumRam} options={ramOptions} value={minimumRam} />
-              <AdminSelect label="Almacenamiento mínimo" onChange={setMinimumStorage} options={storageOptions} value={minimumStorage} />
-              <LabeledInput label="GPU requerida" onChangeText={setRequiredGpu} placeholder="GPU requerida" value={requiredGpu} />
-              {errors.optional ? <FieldError text={errors.optional} /> : null}
-            </View>
-          ) : null}
-
-        </ScrollView>
-        <View style={[styles.footer, { paddingBottom: bottomPadding }]}>
-          <View style={styles.privacyRow}>
-            <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
-            <Text style={styles.privacyNote}>
-              No incluyas nombres, correos ni teléfonos. Solo se envían necesidades y
-              especificaciones; nunca números de serie ni datos de cuenta.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void submit()}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="color-wand-outline" size={22} color={colors.onPrimary} />
-            <Text style={styles.primaryButtonText}>Solicitar recomendaciones</Text>
-          </Pressable>
-        </View>
-      </>
+  const toggleSelected = (modelId: number) =>
+    setSelectedIds((current) =>
+      current.includes(modelId)
+        ? current.filter((id) => id !== modelId)
+        : current.length >= recommended.length
+          ? current
+          : [...current, modelId],
     );
-  };
+
+  const chips =
+    recommended.length >= 2
+      ? QUESTION_CHIPS.map((label) => ({ label, onPress: () => void send(label) }))
+      : recommended.length === 0
+        ? USE_CHIPS.map((label) => ({
+            label,
+            onPress: () => setInput(`Necesito una laptop para ${label.toLowerCase()}`),
+          }))
+        : [];
 
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <BrandHeader
         action={null}
         onBack={showBack ? () => router.back() : undefined}
-        title="Asesor de laptops"
+        title="Asesor Caelestia"
       />
-      <View style={styles.body}>{renderBody()}</View>
+      <View style={styles.body}>
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+          <View style={isWelcome ? styles.orbBig : styles.orbBar}>
+            <AIOrb size={isWelcome ? 120 : 52} state={orbState} />
+            {!isWelcome ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={resetChat}
+                style={({ pressed }) => [styles.newChat, pressed && styles.pressed]}
+              >
+                <Ionicons name="refresh" size={16} color={colors.primary} />
+                <Text style={styles.newChatText}>Nueva consulta</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+            showsVerticalScrollIndicator={false}
+          >
+            {messages.map((message) => {
+              if (message.kind === "text") {
+                return <ChatBubble key={message.id} role={message.role} source={message.source} text={message.text} />;
+              }
+              if (message.kind === "error") {
+                return (
+                  <View key={message.id} style={styles.errorBox}>
+                    <ChatBubble role="assistant" text={`No pude generar las recomendaciones. ${message.text}`} />
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={busy !== null}
+                      onPress={() => void runRecommendation(message.budget, message.needs)}
+                      style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+                    >
+                      <Ionicons name="refresh" size={18} color={colors.onPrimary} />
+                      <Text style={styles.retryText}>Reintentar</Text>
+                    </Pressable>
+                  </View>
+                );
+              }
+              const isLatest = latest?.id === message.id;
+              return (
+                <View key={message.id} style={styles.cards}>
+                  <ChatBubble
+                    role="assistant"
+                    text={`${message.note ? `${message.note} ` : ""}Esto es lo que encontré. Toca un modelo para ver su detalle${
+                      isLatest && message.models.length > 1 ? " o mantenlo presionado para seleccionarlo y compararlo" : ""
+                    }.`}
+                  />
+                  {message.models.map((model) => (
+                    <RecommendationCard
+                      key={model.modelId}
+                      imageUri={modelImages.get(model.modelId)}
+                      model={model}
+                      onOpen={() => router.push({ pathname: "/models/[id]", params: { id: String(model.modelId) } })}
+                      onToggleSelect={() => (isLatest ? toggleSelected(model.modelId) : undefined)}
+                      selected={isLatest && selectedIds.includes(model.modelId)}
+                    />
+                  ))}
+                  {isLatest && selectedIds.length >= 2 ? (
+                    <ComparisonTable models={message.models.filter((model) => selectedIds.includes(model.modelId))} />
+                  ) : null}
+                </View>
+              );
+            })}
+            {busy ? (
+              <View style={styles.thinking}>
+                <ActivityIndicator color={colors.primary} />
+                <Text style={styles.thinkingText}>
+                  {busy === "recommending" ? "Analizando el catálogo…" : "El asesor está analizando…"}
+                </Text>
+              </View>
+            ) : null}
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <View style={styles.privacy}>
+              <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+              <Text style={styles.privacyText}>
+                No incluyas nombres, correos ni teléfonos. Solo se envían necesidades y presupuesto; nunca números de
+                serie ni datos de cuenta.
+              </Text>
+            </View>
+            <ChatComposer
+              busy={busy !== null}
+              chips={chips}
+              maxLength={NEEDS_LIMIT}
+              onChangeText={setInput}
+              onSend={() => void send(input)}
+              value={input}
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
 
-function FieldLabel({ icon, text, required = false }: { icon: IconName; text: string; required?: boolean }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.fieldLabelRow}>
-      <Ionicons name={icon} size={22} color={colors.text} />
-      <Text style={styles.fieldLabel}>
-        {text}
-        {required ? <Text style={styles.required}> *</Text> : null}
-      </Text>
-    </View>
-  );
-}
-
-function FieldError({ text }: { text: string }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.errorRow}>
-      <Ionicons name="alert-circle" size={18} color={colors.danger} />
-      <Text accessibilityRole="alert" style={styles.errorText}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-function LabeledInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  keyboardType,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  keyboardType?: "number-pad";
-}) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.labeledInput}>
-      <Text style={styles.smallLabel}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        keyboardType={keyboardType}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        style={styles.smallInput}
-        value={value}
-      />
-    </View>
-  );
-}
-
-function SpecLine({ icon, text }: { icon: IconName; text: string }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.specLine}>
-      <Ionicons name={icon} size={15} color={colors.muted} />
-      <Text style={styles.specText}>{text}</Text>
-    </View>
-  );
-}
-
-function LoadingState() {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  const [progress] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: 1400,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [progress]);
-
-  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-120, 260] });
-
-  return (
-    <View accessibilityLabel="Generando recomendaciones" style={styles.stateWrap}>
-      <View style={styles.stateIcon}>
-        <Ionicons name="laptop-outline" size={64} color={colors.primary} />
-      </View>
-      <Text style={styles.stateTitle}>Generando recomendaciones…</Text>
-      <Text style={styles.stateDescription}>
-        Espera un momento mientras el servicio analiza tus necesidades.
-      </Text>
-      <View style={styles.progressTrack}>
-        <Animated.View style={[styles.progressBar, { transform: [{ translateX }] }]} />
-      </View>
-    </View>
-  );
-}
-
-const createStyles = (colors: ColorTokens) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy },
-  body: {
-    flex: 1,
-    overflow: "hidden",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: colors.surface,
-  },
-  content: { gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.md },
-  heroIcon: {
-    alignSelf: "center",
-    width: 130,
-    height: 90,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 45,
-    backgroundColor: colors.blueBackground,
-  },
-  sparkle: { position: "absolute", top: 10, right: 22 },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" },
-  subtitle: {
-    marginBottom: spacing.xs,
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-  },
-  fieldLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
-  fieldLabel: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  required: { color: colors.danger },
-  inputBox: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontSize: 15,
-  },
-  inputBoxError: { borderColor: colors.danger },
-  currency: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  input: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 15 },
-  multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: "top" },
-  counter: { alignSelf: "flex-end", color: colors.muted, fontSize: 12 },
-  errorRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  errorText: { flex: 1, color: colors.danger, fontSize: 13 },
-  optionalToggle: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: 12,
-    backgroundColor: colors.indigoBackground,
-  },
-  optionalText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "800" },
-  optionalCard: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-  },
-  labeledInput: { gap: 4 },
-  smallLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  smallInput: {
-    minHeight: 44,
-    paddingHorizontal: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    color: colors.text,
-    fontSize: 14,
-    backgroundColor: colors.surface,
-  },
-  numericRow: { flexDirection: "row", gap: spacing.sm },
-  numericField: { flex: 1 },
-  privacyRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginBottom: spacing.sm },
-  privacyNote: { flex: 1, color: colors.muted, fontSize: 11, lineHeight: 15 },
-  footer: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  primaryButton: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
-  secondaryButton: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.blueBackground,
-  },
-  secondaryButtonText: { color: colors.primary, fontSize: 16, fontWeight: "800" },
-  pressed: { opacity: 0.75 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800" },
-  muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  resultsHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  checkBadge: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-  },
-  resultsCopy: { flex: 1, gap: 2 },
-  modelCard: {
-    gap: 6,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    shadowColor: colors.navy,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  modelTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  modelPhoto: { width: "100%", height: "100%" },
-  modelImage: {
-    width: 72,
-    height: 72,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  modelInfo: { flex: 1, minWidth: 0, gap: 3 },
-  modelBrand: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  modelName: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  priceChip: {
-    alignSelf: "flex-start",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: 10,
-    backgroundColor: colors.indigoBackground,
-  },
-  priceText: { color: colors.indigo, fontSize: 13, fontWeight: "800" },
-  specLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  specText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 16 },
-  matchSummary: { marginTop: 2, color: colors.success, fontSize: 13, lineHeight: 19 },
-  limitation: { color: colors.warning, fontSize: 12, lineHeight: 17 },
-  noteCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 14,
-    backgroundColor: colors.indigoBackground,
-  },
-  noteCopy: { flex: 1, gap: 2 },
-  noteTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  noteText: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  stateWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  stateIcon: {
-    position: "relative",
-    width: 150,
-    height: 120,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 60,
-    backgroundColor: colors.blueBackground,
-  },
-  stateIconError: { backgroundColor: colors.dangerBackground },
-  errorBadge: {
-    position: "absolute",
-    right: 40,
-    top: 28,
-    width: 25,
-    height: 25,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 13,
-    backgroundColor: colors.danger,
-  },
-  stateTitle: { color: colors.text, fontSize: 21, fontWeight: "800", textAlign: "center" },
-  stateDescription: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center" },
-  stateButton: { alignSelf: "stretch" },
-  progressTrack: {
-    width: "80%",
-    height: 8,
-    overflow: "hidden",
-    borderRadius: 4,
-    backgroundColor: colors.blueBackground,
-  },
-  progressBar: { width: 120, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-});
+const createStyles = (colors: ColorTokens) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.navy },
+    flex: { flex: 1 },
+    body: {
+      flex: 1,
+      overflow: "hidden",
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      backgroundColor: colors.surface,
+    },
+    orbBig: { alignItems: "center", paddingTop: spacing.lg, paddingBottom: spacing.sm },
+    orbBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+    },
+    newChat: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      minHeight: 40,
+      paddingHorizontal: spacing.md,
+      borderRadius: 20,
+      backgroundColor: colors.blueBackground,
+    },
+    newChatText: { color: colors.primary, fontSize: 13, fontWeight: "800" },
+    pressed: { opacity: 0.75 },
+    list: { gap: spacing.md, padding: spacing.lg },
+    cards: { gap: spacing.md },
+    errorBox: { gap: spacing.sm },
+    retry: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      minHeight: 44,
+      marginLeft: 38,
+      paddingHorizontal: spacing.md,
+      borderRadius: 22,
+      backgroundColor: colors.primary,
+    },
+    retryText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
+    thinking: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginLeft: 38 },
+    thinkingText: { color: colors.muted, fontSize: 13 },
+    footer: {
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    privacy: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+    privacyText: { flex: 1, color: colors.muted, fontSize: 11, lineHeight: 15 },
+  });
