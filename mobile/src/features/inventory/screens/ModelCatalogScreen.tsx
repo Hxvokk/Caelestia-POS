@@ -511,9 +511,7 @@ export function ModelCatalogScreen() {
                         text={`${item.storageGb} GB ${item.storageType}`}
                       />
                     </View>
-                  </View>
-                </View>
-                <View style={styles.cardBottom}>
+                    <View style={styles.cardBottom}>
                   <View style={styles.priceBlock}>
                     <Text adjustsFontSizeToFit numberOfLines={1} style={styles.price}>
                       {formatPrice(item.price)}
@@ -568,6 +566,8 @@ export function ModelCatalogScreen() {
                       </Text>
                     </Pressable>
                   )}
+                    </View>
+                  </View>
                 </View>
               </Pressable>
             );
@@ -965,9 +965,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    marginTop: spacing.xs,
   },
   priceBlock: { flex: 1, minWidth: 0 },
   price: { color: colors.text, fontSize: 18, fontWeight: "800" },

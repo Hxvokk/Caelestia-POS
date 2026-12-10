@@ -21,6 +21,7 @@ import { formatPrice } from "../../sales/utils/formatPrice";
 import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 import { formatModelSpecs } from "../utils/modelSpecs";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { ImageZoomModal } from "../../../shared/ui/ImageZoomModal";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -133,6 +134,8 @@ export function LaptopModelDetailScreen() {
     setQuantity(1);
   };
 
+  const [zoomOpen, setZoomOpen] = useState(false);
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/inventory"));
 
   const renderBody = () => {
@@ -184,7 +187,18 @@ export function LaptopModelDetailScreen() {
         >
           <View style={styles.imageArea}>
             {model.imageUrl ? (
-              <ProductImage accessibilityLabel={`Imagen de ${model.brandName} ${model.name}`} size="fill" uri={model.imageUrl} />
+              <Pressable
+                accessibilityHint="Abre la imagen a pantalla completa para acercarla"
+                accessibilityLabel={`Ampliar imagen de ${model.brandName} ${model.name}`}
+                accessibilityRole="button"
+                onPress={() => setZoomOpen(true)}
+                style={styles.imagePress}
+              >
+                <ProductImage accessibilityLabel={`Imagen de ${model.brandName} ${model.name}`} size="fill" uri={model.imageUrl} />
+                <View style={styles.zoomBadge}>
+                  <Ionicons name="expand-outline" size={18} color={colors.primary} />
+                </View>
+              </Pressable>
             ) : (
               <View style={styles.noImage}>
                 <Ionicons name="laptop-outline" size={64} color={colors.muted} />
@@ -194,7 +208,11 @@ export function LaptopModelDetailScreen() {
           </View>
 
           <View style={styles.identity}>
-            <Text style={styles.brand}>{model.brandName}</Text>
+            <View style={styles.brandBadge}>
+              <Text numberOfLines={1} style={styles.brandBadgeText}>
+                {model.brandName}
+              </Text>
+            </View>
             <Text style={styles.title}>{model.name}</Text>
             {model.sku ? (
               <View style={styles.skuChip}>
@@ -357,6 +375,14 @@ export function LaptopModelDetailScreen() {
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <BrandHeader action={null} onBack={goBack} title="Detalle de modelo" />
       <View style={styles.body}>{renderBody()}</View>
+      {model?.imageUrl ? (
+        <ImageZoomModal
+          accessibilityLabel={`Imagen de ${model.brandName} ${model.name}`}
+          onClose={() => setZoomOpen(false)}
+          uri={model.imageUrl}
+          visible={zoomOpen}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -384,6 +410,27 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   image: { width: "100%", height: "100%" },
+  imagePress: { width: "100%", height: "100%" },
+  zoomBadge: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 17,
+    backgroundColor: colors.blueBackground,
+  },
+  brandBadge: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.blueBackground,
+  },
+  brandBadgeText: { color: colors.primary, fontSize: 12, fontWeight: "800" },
   noImage: { alignItems: "center", gap: spacing.sm },
   noImageText: { color: colors.muted, fontSize: 14, fontWeight: "700" },
   identity: { gap: 4 },
