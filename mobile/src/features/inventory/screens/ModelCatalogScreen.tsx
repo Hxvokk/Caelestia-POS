@@ -30,6 +30,7 @@ import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 import { formatModelSpecs } from "../utils/modelSpecs";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { SpecLine } from "../../../shared/ui/SpecLine";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -546,27 +547,14 @@ export function ModelCatalogScreen() {
                       </Pressable>
                     </View>
                   ) : (
-                    <Pressable
+                    <PrimaryButton
                       accessibilityLabel={`Agregar ${item.brandName} ${item.name} al carrito`}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: !canAdd }}
                       disabled={!canAdd}
+                      icon="cart-outline"
+                      label={addLabel}
                       onPress={() => addModelToCart(item)}
-                      style={({ pressed }) => [
-                        styles.addButton,
-                        !canAdd && styles.addButtonDisabled,
-                        pressed && styles.cardPressed,
-                      ]}
-                    >
-                      <Ionicons
-                        name="cart-outline"
-                        size={18}
-                        color={canAdd ? colors.onPrimary : colors.muted}
-                      />
-                      <Text style={[styles.addText, !canAdd && styles.addTextDisabled]}>
-                        {addLabel}
-                      </Text>
-                    </Pressable>
+                      style={styles.addButton}
+                    />
                   )}
                     </View>
                   </View>
@@ -981,7 +969,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.md,
     borderRadius: 11,
-    backgroundColor: colors.primary,
   },
   cartStepper: {
     minHeight: 44,

@@ -8,6 +8,7 @@ import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { formatPrice } from "../utils/formatPrice";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 export function CartScreen() {
   const colors = useColors();
@@ -31,14 +32,8 @@ export function CartScreen() {
             <Text style={styles.emptyDescription}>
               Aún no has agregado ninguna laptop a tu carrito.
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.replace("/inventory")}
-              style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
-            >
-              <Ionicons name="laptop-outline" size={21} color={colors.onPrimary} />
-              <Text style={styles.primaryButtonText}>Ir al catálogo</Text>
-            </Pressable>
+            <PrimaryButton icon="laptop-outline" label="Ir al catálogo" onPress={() => router.replace("/inventory")}
+  style={styles.emptyButton} />
           </View>
         ) : (
           <>
@@ -110,14 +105,7 @@ export function CartScreen() {
                   </Text>
                 </View>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push("/checkout")}
-                style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-              >
-                <Ionicons name="card-outline" size={22} color={colors.onPrimary} />
-                <Text style={styles.primaryButtonText}>Continuar al pago</Text>
-              </Pressable>
+              <PrimaryButton icon="card-outline" label="Continuar al pago" onPress={() => router.push("/checkout")} />
             </View>
           </>
         )}

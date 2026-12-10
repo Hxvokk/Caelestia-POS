@@ -22,6 +22,7 @@ import { BrandHeader, HomeErrorState } from "../components/HomeDashboardUI";
 import { formatModelSpecs } from "../utils/modelSpecs";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { ImageZoomModal } from "../../../shared/ui/ImageZoomModal";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -342,29 +343,15 @@ export function LaptopModelDetailScreen() {
               </View>
             </View>
           ) : (
-            <Pressable
+            <PrimaryButton
               accessibilityLabel={
                 canAdd ? "Agregar al carrito" : "No disponible: este modelo no tiene unidades"
               }
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canAdd }}
               disabled={!canAdd}
+              icon="cart-outline"
+              label={canAdd ? "Agregar al carrito" : "No disponible"}
               onPress={addToCart}
-              style={({ pressed }) => [
-                styles.addButton,
-                !canAdd && styles.addButtonDisabled,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons
-                name="cart-outline"
-                size={22}
-                color={canAdd ? colors.onPrimary : colors.muted}
-              />
-              <Text style={[styles.addText, !canAdd && styles.addTextDisabled]}>
-                {canAdd ? "Agregar al carrito" : "No disponible"}
-              </Text>
-            </Pressable>
+            />
           )}
         </View>
       </>

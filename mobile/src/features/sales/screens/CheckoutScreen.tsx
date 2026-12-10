@@ -22,6 +22,7 @@ import { useCartStore } from "../store/cartStore";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -149,14 +150,7 @@ export function CheckoutScreen() {
           </View>
           <Text style={styles.stateTitle}>No se pudo procesar el pago</Text>
           <Text style={styles.stateDescription}>{failure} Por favor, inténtalo de nuevo.</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void submitSale()}
-            style={({ pressed }) => [styles.primaryButton, styles.stateButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="refresh" size={21} color={colors.onPrimary} />
-            <Text style={styles.primaryButtonText}>Reintentar</Text>
-          </Pressable>
+          <PrimaryButton icon="refresh" label="Reintentar" onPress={() => void submitSale()} style={styles.stateButton} />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.replace("/cart")}
@@ -337,14 +331,7 @@ export function CheckoutScreen() {
               {error}
             </Text>
           ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void submitSale()}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="cart-outline" size={22} color={colors.onPrimary} />
-            <Text style={styles.primaryButtonText}>Confirmar pago</Text>
-          </Pressable>
+          <PrimaryButton icon="cart-outline" label="Confirmar pago" onPress={() => void submitSale()} />
         </View>
       </>
     );

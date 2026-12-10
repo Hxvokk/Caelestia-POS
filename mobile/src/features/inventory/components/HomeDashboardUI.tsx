@@ -19,6 +19,7 @@ import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { AnimatedCounter } from "../../../shared/ui/AnimatedCounter";
 import { CelestialHeader } from "../../../shared/ui/CelestialHeader";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 export { CaelestiaBrand } from "../../../shared/ui/CaelestiaBrand";
 
@@ -287,14 +288,7 @@ export function HomeErrorState({
       </View>
       <Text style={styles.errorTitle}>{title}</Text>
       <Text style={styles.errorDescription}>{message}</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onRetry}
-        style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
-      >
-        <Ionicons name="refresh" size={19} color={colors.onPrimary} />
-        <Text style={styles.retryText}>Reintentar</Text>
-      </Pressable>
+      <PrimaryButton icon="refresh" label="Reintentar" onPress={onRetry} style={styles.retryButton} />
     </View>
   );
 }

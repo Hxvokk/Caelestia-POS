@@ -20,6 +20,7 @@ import { ChatComposer } from "../components/ChatComposer";
 import { ComparisonTable } from "../components/ComparisonTable";
 import { RecommendationCard } from "../components/RecommendationCard";
 import { hasUseDescription, mentionedBrands, parseBudget } from "../utils/advisorText";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 const DEFAULT_BUDGET_CAP = 100000;
 const NEEDS_LIMIT = 1000;
@@ -264,15 +265,13 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                 return (
                   <View key={message.id} style={styles.errorBox}>
                     <ChatBubble role="assistant" text={`No pude generar las recomendaciones. ${message.text}`} />
-                    <Pressable
-                      accessibilityRole="button"
+                    <PrimaryButton
                       disabled={busy !== null}
+                      icon="refresh"
+                      label="Reintentar"
                       onPress={() => void runRecommendation(message.budget, message.needs)}
-                      style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
-                    >
-                      <Ionicons name="refresh" size={18} color={colors.onPrimary} />
-                      <Text style={styles.retryText}>Reintentar</Text>
-                    </Pressable>
+                      style={styles.retry}
+                    />
                   </View>
                 );
               }

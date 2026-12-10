@@ -9,6 +9,7 @@ import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { PopIn } from "../../../shared/ui/PopIn";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 export function SaleResultScreen() {
   const colors = useColors();
@@ -115,23 +116,9 @@ export function SaleResultScreen() {
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           {isRejected ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.replace("/checkout")}
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-            >
-              <Ionicons name="refresh" size={21} color={colors.onPrimary} />
-              <Text style={styles.primaryButtonText}>Volver al pago</Text>
-            </Pressable>
+            <PrimaryButton icon="refresh" label="Volver al pago" onPress={() => router.replace("/checkout")} />
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.replace("/sales")}
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-            >
-              <Ionicons name="time-outline" size={22} color={colors.onPrimary} />
-              <Text style={styles.primaryButtonText}>Ver historial de ventas</Text>
-            </Pressable>
+            <PrimaryButton icon="time-outline" label="Ver historial de ventas" onPress={() => router.replace("/sales")} />
           )}
           <Pressable
             accessibilityRole="button"

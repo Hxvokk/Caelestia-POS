@@ -20,6 +20,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { useAdministratorAccess } from "../hooks/useAdministratorAccess";
 import { BrandHeader } from "./HomeDashboardUI";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 export type AdminIcon = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -482,23 +483,7 @@ export function AdminPrimaryButton({
   disabled?: boolean;
   icon?: AdminIcon;
 }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.primaryButton,
-        disabled && styles.disabledButton,
-        pressed && styles.pressed,
-      ]}
-    >
-      {icon ? <Ionicons name={icon} size={21} color={colors.onPrimary} /> : null}
-      <Text style={styles.primaryButtonText}>{label}</Text>
-    </Pressable>
-  );
+  return <PrimaryButton disabled={disabled} icon={icon} label={label} onPress={onPress} />;
 }
 
 export function AdminSecondaryButton({

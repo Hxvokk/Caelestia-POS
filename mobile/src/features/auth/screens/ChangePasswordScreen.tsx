@@ -8,6 +8,7 @@ import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useSessionStore } from "../store/sessionStore";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 const MIN_LENGTH = 8;
 
@@ -159,22 +160,12 @@ export function ChangePasswordScreen() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSubmit }}
+          <PrimaryButton
             disabled={!canSubmit}
+            icon="checkmark"
+            label={isSaving ? "Actualizando…" : "Actualizar contraseña"}
             onPress={() => void changePassword()}
-            style={({ pressed }) => [
-              styles.submit,
-              !canSubmit && styles.submitDisabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Ionicons name="checkmark" size={22} color={colors.onPrimary} />
-            <Text style={styles.submitText}>
-              {isSaving ? "Actualizando…" : "Actualizar contraseña"}
-            </Text>
-          </Pressable>
+          />
         </View>
       </View>
     </SafeAreaView>

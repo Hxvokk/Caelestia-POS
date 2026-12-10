@@ -12,6 +12,7 @@ import { CaelestiaBrand } from "../../inventory/components/HomeDashboardUI";
 import { BlackHoleBackground } from "../components/BlackHoleBackground";
 import { useReducedMotion } from "../../../shared/hooks/useReducedMotion";
 import { useSessionStore } from "../store/sessionStore";
+import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
 const signInSchema = z.object({
   email: z.email("Escribe un correo válido."),
@@ -190,19 +191,12 @@ export function SignInScreen() {
                 </Text>
               ) : null}
 
-              <Pressable
-                accessibilityRole="button"
-                disabled={isSubmitting}
+              <PrimaryButton
+                label={isSubmitting ? "Conectando…" : "Iniciar sesión"}
+                loading={isSubmitting}
                 onPress={() => void handleSubmit(signIn)()}
-                style={({ pressed }) => [
-                  styles.button,
-                  (pressed || isSubmitting) && styles.buttonPressed,
-                ]}
-              >
-                <Text style={styles.buttonText}>
-                  {isSubmitting ? "Conectando…" : "Iniciar sesión"}
-                </Text>
-              </Pressable>
+                style={styles.button}
+              />
               <Text style={styles.footnote}>
                 La cuenta debe tener un perfil activo en Caelestia POS.
               </Text>
