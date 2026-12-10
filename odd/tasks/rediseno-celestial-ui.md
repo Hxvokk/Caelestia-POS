@@ -31,12 +31,12 @@ Referencias del usuario (fuera del repo): Downloads/Caelestia_POS_Paleta_Actuali
 - S13: "Implementa una identidad visual consistente en los modos claro, oscuro y sistema, respetando las referencias visuales generadas." / "Centraliza la paleta, los estilos y los componentes reutilizables. Evita duplicar código entre pantallas."
 - S14: "No modifiques las funcionalidades existentes, los datos, las reglas de negocio ni la estructura de navegación. Recuerda que únicamente existe una fotografía por modelo"
 - S15 (decisiones del usuario): "1. el asesor se queda como chat 2. Para la barra inferior hagamos lo que propones 3, Si aplica degradados 4, esta bien el orden" (barra fija con esquinas superiores redondeadas; degradados en botones y tarjetas destacadas; publicar una sola vez al final).
-- T9 Fase 1 paleta: tokens del documento con los roles correctos (claro: tarjeta azul pálido y superficie elevada blanca), colores semánticos, 6 degradados centrales; variantes de texto cuando el contraste no llega a 4,5:1. Pendiente.
-- T10 Fase 2 encabezado: 4 WebP en `assets/headers`, `CelestialHeader` (variante, intensidad, regreso en la fila del título), `BrandHeader` como envoltorio. Pendiente.
-- T11 Fase 3 componentes: `GradientBackground`, `PrimaryButton` con degradado, `SearchField`, `FilterChip`, adopción de `StatusBadge` y `SurfaceCard`; migrar 17 botones y copias de buscadores. Pendiente.
-- T12 Fase 4 fidelidad por pantalla y barra inferior fija con esquinas redondeadas. Pendiente.
-- T13 Fase 5 esfera con la paleta del documento. Pendiente.
-- T14 Fase 6 cierre: contraste, claro/oscuro/Sistema, export, una sola actualización. Pendiente.
+- T9 Fase 1 paleta: HECHO. Tokens del documento con los roles correctos, 7 tokens nuevos, degradados centrales (`useGradients`) y texto de acento; variantes más oscuras de los semánticos claros para llegar a 4,5:1.
+- T10 Fase 2 encabezado: HECHO. 4 WebP en `assets/headers`, `CelestialHeader` (planeta u órbitas, intensidad suave, regreso en la fila del título), `BrandHeader` como envoltorio. Contraste de títulos sobre los WebP medido (peor caso 5,5:1; el subtítulo oscuro se aclaró).
+- T11 Fase 3 componentes: HECHO en lo principal. `GradientBackground`, `PrimaryButton` con degradado, `SearchField`, `FilterChip`; PrimaryButton en 10 pantallas y todos los botones de administración. Quedan estilos sin uso y copias menores (selector de tema, insignias de estado).
+- T12 Fase 4: HECHO. Barra inferior fija con esquinas redondeadas, Inicio con tarjeta contenedora, Detalle con disponibilidad junto al nombre y precio junto a la cantidad.
+- T13 Fase 5: HECHO. Esfera con la paleta del documento y 5 filamentos.
+- T14 Fase 6 cierre: HECHO salvo la actualización de la app, pendiente de publicar. tsc, lint, export de Android y 195 pruebas de la API ok. Falta la validación visual del usuario (claro, oscuro y Sistema; iPad y celular).
 
 ## Log
 - L1 (usuario): "Lee completamente el archivo `Caelestia_POS_Contexto_Rediseno.md` y analiza todas las imágenes de referencia incluidas en la carpeta correspondiente. Utiliza este documento como contexto y dirección artística para mejorar el diseño visual de Caelestia POS. [...] No modifiques la lógica de negocio, la autenticación, los permisos, la base de datos ni las funcionalidades existentes. Ten especial cuidado con la compatibilidad entre los modos claro, oscuro y sistema. Presenta un plan de implementación por fases,"

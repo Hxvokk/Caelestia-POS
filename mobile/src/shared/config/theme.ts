@@ -130,7 +130,7 @@ export const darkColors: ColorTokens = {
   imageSurface: "#E9EDF4",
   headerBackground: "#070D1B",
   headerText: "#F5F7FF",
-  headerMuted: "#C3CFE6",
+  headerMuted: "#E3EAF8",
   headerButton: "#FFFFFF1F",
   headerArc: "#2F7BFF",
   headerGlow: "#2563EB",
