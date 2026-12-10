@@ -43,6 +43,7 @@ public sealed class DeepSeekRecommendationClient(
                         Rank only the supplied existing laptop candidates for the customer's technical needs.
                         Return JSON only with the shape {"modelIds":[integer,...]} and at most three unique IDs.
                         Never propose a model outside the supplied candidates. Do not infer missing specifications.
+                        If the customer names a specific brand, rank that brand's candidates first; if none of the candidates match it, still return the best candidates.
                         Do not return explanations, prices, personal data, or serial numbers.
                         """
                 },

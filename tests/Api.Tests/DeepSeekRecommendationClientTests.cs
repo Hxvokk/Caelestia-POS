@@ -52,6 +52,34 @@ public sealed class DeepSeekRecommendationClientTests
         Assert.Equal("Bearer test-server-key", handler.Authorization);
     }
 
+    [Fact]
+    public async Task RankingPromptAsksToPreferTheBrandTheCustomerNames()
+    {
+        var handler = new CapturingHandler();
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" })
+            .Build();
+        var client = new DeepSeekRecommendationClient(
+            httpClient,
+            configuration,
+            NullLogger<DeepSeekRecommendationClient>.Instance);
+        var model = new LaptopModel
+        {
+            Id = 7,
+            Name = "Model 7",
+            ProcessorOrChip = "CPU model",
+            Price = 20_000m,
+            StorageGb = 512,
+            Brand = new Brand { Name = "Apple" }
+        };
+
+        await client.RankAsync("video editing, Apple brand", null, null, [model], CancellationToken.None);
+
+        Assert.Contains("specific brand", handler.RequestBody);
+        Assert.Contains("still return the best candidates", handler.RequestBody);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
