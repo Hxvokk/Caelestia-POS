@@ -18,6 +18,8 @@ import {
 } from "../components/AdminAccess";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { SpecLine } from "../../../shared/ui/SpecLine";
+import { FilterChip } from "../../../shared/ui/FilterChip";
+import { SearchField } from "../../../shared/ui/SearchField";
 
 const MAX_PER_MODEL = 200;
 
@@ -52,32 +54,6 @@ export function nextSerials(prefix: string, used: Set<string>, count: number): s
     if (!used.has(serial)) result.push(serial);
   }
   return result;
-}
-
-function FilterChip({
-  label,
-  selected,
-  onPress,
-  compact = false,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  compact?: boolean;
-}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, compact && styles.chipCompact, selected && styles.chipSelected]}
-    >
-      <Text style={[styles.chipText, compact && styles.chipTextCompact, selected && styles.chipTextSelected]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
 }
 
 export function UnitsBulkScreen() {
@@ -215,22 +191,12 @@ export function UnitsBulkScreen() {
     }
     return (
       <>
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={21} color={colors.muted} />
-          <TextInput
-            accessibilityLabel="Buscar modelo"
-            onChangeText={setSearch}
-            placeholder="Buscar por modelo, marca o SKU"
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-            value={search}
-          />
-          {search ? (
-            <Pressable accessibilityLabel="Borrar búsqueda" hitSlop={8} onPress={() => setSearch("")}>
-              <Ionicons name="close" size={20} color={colors.muted} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchField
+          accessibilityLabel="Buscar modelo"
+          onChangeText={setSearch}
+          placeholder="Buscar por modelo, marca o SKU"
+          value={search}
+        />
         <ScrollView
           horizontal
           contentContainerStyle={styles.chipRow}

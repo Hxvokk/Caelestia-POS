@@ -8,15 +8,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import Svg, {
-  Defs,
-  LinearGradient,
-  Path,
-  Stop,
-} from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { spacing } from "../../../shared/config/theme";
-import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { useColors, useGradients, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { GradientBackground } from "../../../shared/ui/GradientBackground";
 import { AnimatedCounter } from "../../../shared/ui/AnimatedCounter";
 import { CelestialHeader } from "../../../shared/ui/CelestialHeader";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
@@ -122,25 +118,21 @@ export function HomeHeroMetric({
   icon: IconName;
   onPress?: () => void;
 }) {
+  const colors = useColors();
+  const gradients = useGradients();
   const styles = useThemedStyles(createStyles);
   const body = (
     <>
+      <GradientBackground colors={gradients.featuredCard} horizontal={false} />
       <View pointerEvents="none" style={styles.heroArtwork}>
         <Svg height="100%" preserveAspectRatio="none" viewBox="0 0 300 140" width="100%">
-          <Defs>
-            <LinearGradient id="heroGradient" x1="0" x2="1" y1="0" y2="1">
-              <Stop offset="0" stopColor="#2558E8" />
-              <Stop offset="1" stopColor="#0F2160" />
-            </LinearGradient>
-          </Defs>
-          <Path d="M0 0H300V140H0Z" fill="url(#heroGradient)" />
-          <Path d="M120 150C190 70 250 40 310 10" fill="none" opacity={0.25} stroke="#FFFFFF" strokeWidth={1} />
-          <Path d="M170 150C230 90 270 70 310 50" fill="none" opacity={0.18} stroke="#FFFFFF" strokeWidth={1.4} />
+          <Path d="M120 150C190 70 250 40 310 10" fill="none" opacity={0.3} stroke={colors.headerArc} strokeWidth={1} />
+          <Path d="M170 150C230 90 270 70 310 50" fill="none" opacity={0.2} stroke={colors.headerArc} strokeWidth={1.4} />
         </Svg>
       </View>
       <View style={styles.heroHead}>
         <View style={styles.heroIcon}>
-          <Ionicons name={icon} size={20} color="#FFFFFF" />
+          <Ionicons name={icon} size={20} color={colors.accentText} />
         </View>
         <Text style={styles.heroTitle}>{title}</Text>
       </View>
@@ -410,14 +402,16 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     overflow: "hidden",
     padding: spacing.lg,
     borderRadius: 22,
-    backgroundColor: "#12266F",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   heroArtwork: { ...StyleSheet.absoluteFill },
   heroHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  heroIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FFFFFF2E" },
-  heroTitle: { color: "#E7ECF7", fontSize: 15, fontWeight: "700" },
-  heroValue: { color: "#FFFFFF", fontSize: 36, fontWeight: "800", marginTop: spacing.xs },
-  heroDescription: { color: "#C9D6F5", fontSize: 13 },
+  heroIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.blueBackground },
+  heroTitle: { color: colors.muted, fontSize: 15, fontWeight: "700" },
+  heroValue: { color: colors.text, fontSize: 36, fontWeight: "800", marginTop: spacing.xs },
+  heroDescription: { color: colors.muted, fontSize: 13 },
   compactCard: {
     flex: 1,
     alignItems: "center",

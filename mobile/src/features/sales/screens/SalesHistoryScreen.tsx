@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -22,6 +21,7 @@ import { AdminChoiceChips } from "../../inventory/components/AdminListFilters";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
+import { SearchField } from "../../../shared/ui/SearchField";
 
 type SortOrder = "recientes" | "antiguas";
 type DateRange = "todas" | "hoy" | "7dias" | "mes";
@@ -168,23 +168,14 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
           {showList ? (
             <>
               <View style={styles.searchRow}>
-                <View style={styles.searchBox}>
-                  <Ionicons name="search-outline" size={20} color={colors.muted} />
-                  <TextInput
-                    accessibilityLabel="Buscar venta por número"
-                    keyboardType="number-pad"
-                    onChangeText={setSearch}
-                    placeholder="Buscar por número de venta"
-                    placeholderTextColor={colors.muted}
-                    style={styles.searchInput}
-                    value={search}
-                  />
-                  {search ? (
-                    <Pressable accessibilityLabel="Borrar búsqueda" hitSlop={8} onPress={() => setSearch("")}>
-                      <Ionicons name="close" size={20} color={colors.muted} />
-                    </Pressable>
-                  ) : null}
-                </View>
+                <SearchField
+                  accessibilityLabel="Buscar venta por número"
+                  keyboardType="number-pad"
+                  onChangeText={setSearch}
+                  placeholder="Buscar por número de venta"
+                  style={styles.searchGrow}
+                  value={search}
+                />
                 <Pressable
                   accessibilityLabel={sortOrder === "recientes" ? "Orden: más recientes primero" : "Orden: más antiguas primero"}
                   accessibilityRole="button"
@@ -337,19 +328,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   content: { gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.xl },
   contentFill: { flexGrow: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  searchBox: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
+  searchGrow: { flex: 1 },
   filterButton: {
     width: 48,
     height: 48,

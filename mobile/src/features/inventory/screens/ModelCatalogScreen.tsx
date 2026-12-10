@@ -31,6 +31,8 @@ import { formatModelSpecs } from "../utils/modelSpecs";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { SpecLine } from "../../../shared/ui/SpecLine";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
+import { FilterChip } from "../../../shared/ui/FilterChip";
+import { SearchField } from "../../../shared/ui/SearchField";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -332,28 +334,12 @@ export function ModelCatalogScreen() {
           ListEmptyComponent={renderEmpty()}
           ListHeaderComponent={
             <View style={styles.controls}>
-              <View style={styles.searchBox}>
-                <Ionicons name="search-outline" size={21} color={colors.muted} />
-                <TextInput
-                  accessibilityLabel="Buscar modelo o marca"
-                  onChangeText={setSearch}
-                  placeholder="Buscar por nombre, marca, SKU o procesador"
-                  placeholderTextColor={colors.muted}
-                  returnKeyType="search"
-                  style={styles.searchInput}
-                  value={search}
-                />
-                {hasQuery ? (
-                  <Pressable
-                    accessibilityLabel="Borrar búsqueda"
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() => setSearch("")}
-                  >
-                    <Ionicons name="close" size={20} color={colors.muted} />
-                  </Pressable>
-                ) : null}
-              </View>
+              <SearchField
+                accessibilityLabel="Buscar modelo o marca"
+                onChangeText={setSearch}
+                placeholder="Buscar por nombre, marca, SKU o procesador"
+                value={search}
+              />
 
               <View style={styles.brandRow}>
                 <ScrollView
@@ -453,13 +439,7 @@ export function ModelCatalogScreen() {
                     >
                       <Text style={styles.clearText}>Limpiar filtros</Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={applyFilters}
-                      style={styles.applyButton}
-                    >
-                      <Text style={styles.applyText}>Aplicar filtros</Text>
-                    </Pressable>
+                    <PrimaryButton label="Aplicar filtros" onPress={applyFilters} style={styles.applyButton} />
                   </View>
                 </View>
               ) : null}
@@ -659,28 +639,6 @@ function SelectField({
   );
 }
 
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text style={[styles.chipText, selected && styles.chipSelectedText]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function StatePanel({
   badge,
   title,
@@ -722,20 +680,15 @@ function StateButton({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  if (!secondary) return <PrimaryButton icon={icon} label={label} onPress={onPress} style={styles.stateButton} />;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.stateButton,
-        secondary && styles.stateButtonSecondary,
-        pressed && styles.cardPressed,
-      ]}
+      style={({ pressed }) => [styles.stateButton, styles.stateButtonSecondary, pressed && styles.cardPressed]}
     >
-      <Ionicons name={icon} size={19} color={secondary ? colors.primary : colors.surface} />
-      <Text style={[styles.stateButtonText, secondary && styles.stateButtonSecondaryText]}>
-        {label}
-      </Text>
+      <Ionicons name={icon} size={19} color={colors.accentText} />
+      <Text style={[styles.stateButtonText, styles.stateButtonSecondaryText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -796,33 +749,9 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.primary,
   },
   cartBadgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: "800" },
-  searchBox: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   chipScroll: { flex: 1 },
   chipRow: { gap: spacing.sm, paddingVertical: 2 },
-  chip: {
-    minHeight: 38,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: 19,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  chipSelectedText: { color: colors.onPrimary },
   filterButton: {
     width: 44,
     height: 44,
@@ -910,9 +839,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 11,
-    backgroundColor: colors.primary,
   },
-  applyText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
   resultsLabel: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   modelCard: {
     gap: spacing.sm,
@@ -1019,7 +946,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     gap: spacing.sm,
     alignSelf: "stretch",
     borderRadius: 11,
-    backgroundColor: colors.primary,
   },
   stateButtonSecondary: { backgroundColor: colors.blueBackground },
   stateButtonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "800" },
