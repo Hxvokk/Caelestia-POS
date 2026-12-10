@@ -18,6 +18,9 @@ export default function MainTabsLayout() {
           fontSize: 11,
           fontWeight: "600",
         },
+        // Capsule behind the active item (icon + label), like the approved references.
+        tabBarActiveBackgroundColor: colors.blueBackground,
+        tabBarItemStyle: { marginHorizontal: 4, marginVertical: 4, borderRadius: 16 },
         tabBarStyle: {
           height: 68 + insets.bottom,
           backgroundColor: colors.surface,

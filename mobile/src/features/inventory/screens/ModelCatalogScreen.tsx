@@ -298,7 +298,7 @@ export function ModelCatalogScreen() {
       onPress={() => router.push("/cart")}
       style={styles.cartButton}
     >
-      <Ionicons name="cart-outline" size={25} color={colors.onPrimary} />
+      <Ionicons name="cart-outline" size={25} color={colors.headerText} />
       <View style={styles.cartBadge}>
         <Text style={styles.cartBadgeText}>{cartCount}</Text>
       </View>
@@ -776,7 +776,7 @@ function CatalogSkeleton() {
 }
 
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy },
+  screen: { flex: 1, backgroundColor: colors.headerBackground },
   body: {
     flex: 1,
     borderTopLeftRadius: 24,
@@ -791,7 +791,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#FFFFFF24",
+    backgroundColor: colors.headerButton,
   },
   cartBadge: {
     position: "absolute",

@@ -27,6 +27,12 @@ export type ColorTokens = {
   surfaceElevated: string;
   imageSurface: string;
   focus: string;
+  headerBackground: string;
+  headerText: string;
+  headerMuted: string;
+  headerButton: string;
+  headerArc: string;
+  headerGlow: string;
 };
 
 export const lightColors: ColorTokens = {
@@ -58,6 +64,12 @@ export const lightColors: ColorTokens = {
   surfaceElevated: "#F0F3F8",
   imageSurface: "#F4F6FA",
   focus: "#174BD8",
+  headerBackground: "#EAF0FF",
+  headerText: "#111827",
+  headerMuted: "#475569",
+  headerButton: "#FFFFFFCC",
+  headerArc: "#6B8DF2",
+  headerGlow: "#A9C4FF",
 };
 
 export const darkColors: ColorTokens = {
@@ -89,6 +101,12 @@ export const darkColors: ColorTokens = {
   surfaceElevated: "#191E29",
   imageSurface: "#E9EDF4",
   focus: "#3D7BF2",
+  headerBackground: "#0B0B0F",
+  headerText: "#FFFFFF",
+  headerMuted: "#E7ECF7",
+  headerButton: "#FFFFFF24",
+  headerArc: "#60A5FA",
+  headerGlow: "#2F5BD8",
 };
 
 export const spacing = {

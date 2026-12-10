@@ -335,7 +335,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
 
 const createStyles = (colors: ColorTokens) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.navy },
+    screen: { flex: 1, backgroundColor: colors.headerBackground },
     flex: { flex: 1 },
     body: {
       flex: 1,

@@ -19,6 +19,7 @@ import Svg, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
+import { HeaderArtwork } from "../../../shared/ui/HeaderArtwork";
 
 /** Logo + wordmark. `textColor` and `accentColor` let screens without the navy header (like the login) set their own colors. */
 export function CaelestiaBrand({ textColor, accentColor }: { textColor?: string; accentColor?: string } = {}) {
@@ -85,9 +86,7 @@ export function BrandHeader({
   return (
     <View style={styles.header}>
       <View pointerEvents="none" style={styles.headerArtwork}>
-        <View style={styles.headerSweep} />
-        <View style={styles.headerFacet} />
-        <View style={styles.headerGlow} />
+        <HeaderArtwork />
       </View>
       <View style={styles.brandRow}>
         {onBack ? (
@@ -97,7 +96,7 @@ export function BrandHeader({
             onPress={onBack}
             style={[styles.profileButton, styles.backButton]}
           >
-            <Ionicons name="arrow-back" size={23} color={colors.onPrimary} />
+            <Ionicons name="arrow-back" size={23} color={colors.headerText} />
           </Pressable>
         ) : null}
         <CaelestiaBrand />
@@ -108,7 +107,7 @@ export function BrandHeader({
             onPress={() => router.push("/profile")}
             style={styles.profileButton}
           >
-            <Ionicons name="person-outline" size={23} color={colors.onPrimary} />
+            <Ionicons name="person-outline" size={23} color={colors.headerText} />
           </Pressable>
         )}
       </View>
@@ -293,7 +292,7 @@ function PromoSkeleton() {
 }
 
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy },
+  screen: { flex: 1, backgroundColor: colors.headerBackground },
   header: {
     position: "relative",
     overflow: "hidden",
@@ -301,7 +300,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.headerBackground,
   },
   headerArtwork: {
     position: "absolute",
@@ -310,37 +309,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-  },
-  headerSweep: {
-    position: "absolute",
-    top: -172,
-    right: -66,
-    width: 276,
-    height: 348,
-    borderRadius: 170,
-    backgroundColor: colors.navyMid,
-    transform: [{ rotate: "34deg" }],
-  },
-  headerFacet: {
-    position: "absolute",
-    top: -118,
-    right: 94,
-    width: 122,
-    height: 306,
-    borderRadius: 90,
-    backgroundColor: colors.navyHighlight,
-    opacity: 0.42,
-    transform: [{ rotate: "34deg" }],
-  },
-  headerGlow: {
-    position: "absolute",
-    right: -95,
-    bottom: -144,
-    width: 250,
-    height: 210,
-    borderRadius: 130,
-    backgroundColor: colors.indigoLight,
-    opacity: 0.38,
   },
   brandRow: { flexDirection: "row", alignItems: "center" },
   brandLockup: {
@@ -351,7 +319,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     gap: spacing.sm,
   },
   brandMark: { width: 46, height: 38 },
-  brand: { flexShrink: 1, color: colors.onPrimary, fontSize: 19, fontWeight: "800" },
+  brand: { flexShrink: 1, color: colors.headerText, fontSize: 19, fontWeight: "800" },
   brandAccent: { color: colors.accent },
   profileButton: {
     width: 42,
@@ -359,11 +327,11 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 21,
-    backgroundColor: "#FFFFFF24",
+    backgroundColor: colors.headerButton,
   },
   backButton: { marginRight: spacing.sm },
-  pageTitle: { marginTop: spacing.sm, color: colors.onPrimary, fontSize: 30, fontWeight: "800" },
-  pageSubtitle: { color: "#E7ECF7", fontSize: 15 },
+  pageTitle: { marginTop: spacing.sm, color: colors.headerText, fontSize: 30, fontWeight: "800" },
+  pageSubtitle: { color: colors.headerMuted, fontSize: 15 },
   content: {
     flexGrow: 1,
     gap: spacing.lg,

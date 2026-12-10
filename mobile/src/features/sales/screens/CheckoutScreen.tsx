@@ -399,7 +399,7 @@ function ProcessingState() {
 }
 
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy },
+  screen: { flex: 1, backgroundColor: colors.headerBackground },
   body: {
     flex: 1,
     overflow: "hidden",
