@@ -12,7 +12,7 @@ export default function MainTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.accentText,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: {
           fontSize: 11,
@@ -23,9 +23,11 @@ export default function MainTabsLayout() {
         tabBarItemStyle: { marginHorizontal: 4, marginVertical: 4, borderRadius: 16 },
         tabBarStyle: {
           height: 68 + insets.bottom,
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.divider,
           borderTopWidth: 1,
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
           paddingTop: 6,
           paddingBottom: bottomInset,
         },
@@ -39,7 +41,7 @@ export default function MainTabsLayout() {
             <Ionicons
               name={focused ? "home" : "home-outline"}
               size={22}
-              color={focused ? colors.primary : colors.muted}
+              color={focused ? colors.accentText : colors.muted}
             />
           ),
         }}
@@ -52,7 +54,7 @@ export default function MainTabsLayout() {
             <Ionicons
               name={focused ? "laptop" : "laptop-outline"}
               size={22}
-              color={focused ? colors.primary : colors.muted}
+              color={focused ? colors.accentText : colors.muted}
             />
           ),
         }}
@@ -65,7 +67,7 @@ export default function MainTabsLayout() {
             <Ionicons
               name={focused ? "receipt" : "receipt-outline"}
               size={22}
-              color={focused ? colors.primary : colors.muted}
+              color={focused ? colors.accentText : colors.muted}
             />
           ),
         }}
@@ -78,7 +80,7 @@ export default function MainTabsLayout() {
             <Ionicons
               name={focused ? "sparkles" : "sparkles-outline"}
               size={22}
-              color={focused ? colors.primary : colors.muted}
+              color={focused ? colors.accentText : colors.muted}
             />
           ),
         }}
@@ -91,7 +93,7 @@ export default function MainTabsLayout() {
             <Ionicons
               name={focused ? "person" : "person-outline"}
               size={22}
-              color={focused ? colors.primary : colors.muted}
+              color={focused ? colors.accentText : colors.muted}
             />
           ),
         }}

@@ -23,6 +23,7 @@ import {
   AdminSecondaryButton,
 } from "../components/AdminAccess";
 import { formatPrice } from "../../sales/utils/formatPrice";
+import { SurfaceCard } from "../../../shared/ui/SurfaceCard";
 
 type MetricCardProps = {
   title: string;
@@ -84,15 +85,17 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
         <HomeFrame promoState="hidden">
           {metrics ? (
             <>
-              <HomeSectionTitle>Resumen del negocio</HomeSectionTitle>
-              <HomeHeroMetric
-                description="Ventas completadas"
-                format={(current) => formatPrice(current)}
-                icon="cart-outline"
-                onPress={() => router.push("/sales")}
-                title="Ventas acumuladas"
-                value={metrics.completedSalesTotal}
-              />
+              <SurfaceCard style={styles.summaryCard}>
+                <HomeSectionTitle icon="stats-chart">Resumen del negocio</HomeSectionTitle>
+                <HomeHeroMetric
+                  description="Ventas completadas"
+                  format={(current) => formatPrice(current)}
+                  icon="cart-outline"
+                  onPress={() => router.push("/sales")}
+                  title="Ventas acumuladas"
+                  value={metrics.completedSalesTotal}
+                />
+              </SurfaceCard>
               <View style={styles.metricRow}>
                 <HomeCompactMetric
                   icon="bag-check-outline"
@@ -195,6 +198,7 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
   metrics: { gap: spacing.md },
   metricRow: { flexDirection: "row", gap: spacing.md },
+  summaryCard: { gap: spacing.md, padding: spacing.md },
   adminAction: { marginTop: spacing.sm },
   metricCard: {
     gap: spacing.xs,

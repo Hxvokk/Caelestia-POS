@@ -95,9 +95,16 @@ export function PromoBanner() {
   );
 }
 
-export function HomeSectionTitle({ children }: { children: string }) {
+export function HomeSectionTitle({ children, icon }: { children: string; icon?: React.ComponentProps<typeof Ionicons>["name"] }) {
+  const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+  if (!icon) return <Text style={styles.sectionTitle}>{children}</Text>;
+  return (
+    <View style={styles.sectionTitleRow}>
+      <Ionicons name={icon} size={22} color={colors.accentText} />
+      <Text style={styles.sectionTitle}>{children}</Text>
+    </View>
+  );
 }
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -440,6 +447,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   rowCopy: { flex: 1 },
   rowValue: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   actionCard: {
     minHeight: 78,
     flexDirection: "row",

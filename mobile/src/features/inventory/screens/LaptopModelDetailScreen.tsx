@@ -23,6 +23,7 @@ import { formatModelSpecs } from "../utils/modelSpecs";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { ImageZoomModal } from "../../../shared/ui/ImageZoomModal";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
+import { StatusBadge } from "../../../shared/ui/StatusBadge";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -214,12 +215,14 @@ export function LaptopModelDetailScreen() {
                 {model.brandName}
               </Text>
             </View>
-            <Text style={styles.title}>{model.name}</Text>
-            {model.sku ? (
-              <View style={styles.skuChip}>
-                <Text style={styles.skuText}>SKU: {model.sku}</Text>
-              </View>
-            ) : null}
+            <View style={styles.nameRow}>
+              <Text style={styles.title}>{model.name}</Text>
+              <StatusBadge
+                label={inStock ? `Disponible · ${availableUnits.length}` : "No disponible"}
+                tone={inStock ? "success" : "danger"}
+              />
+            </View>
+            {model.sku ? <Text style={styles.skuLine}>SKU: {model.sku}</Text> : null}
           </View>
 
           <Text style={styles.sectionTitle}>Especificaciones</Text>
@@ -233,32 +236,6 @@ export function LaptopModelDetailScreen() {
                 </View>
               </View>
             ))}
-          </View>
-
-          <View style={styles.priceCard}>
-            <View style={styles.pricePart}>
-              <Text style={styles.priceLabel}>Precio</Text>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.price}>
-                {formatPrice(model.price)}
-              </Text>
-            </View>
-            <View style={styles.availabilityPart}>
-              <Text style={styles.priceLabel}>Disponibilidad</Text>
-              <View style={[styles.availabilityChip, !inStock && styles.availabilityChipOut]}>
-                <Ionicons
-                  name={inStock ? "checkmark-circle" : "close-circle"}
-                  size={17}
-                  color={inStock ? colors.success : colors.danger}
-                />
-                <Text
-                  style={[styles.availabilityText, !inStock && styles.availabilityTextOut]}
-                >
-                  {inStock
-                    ? `Disponible · ${availableUnits.length} ${availableUnits.length === 1 ? "unidad" : "unidades"}`
-                    : "No disponible"}
-                </Text>
-              </View>
-            </View>
           </View>
 
           {inStock ? (
@@ -294,7 +271,12 @@ export function LaptopModelDetailScreen() {
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <View style={styles.quantityRow}>
-            <Text style={styles.quantityLabel}>Cantidad</Text>
+            <View style={styles.priceBlock}>
+              <Text style={styles.priceLabel}>Precio</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.price}>
+                {formatPrice(model.price)}
+              </Text>
+            </View>
             <View style={[styles.stepper, !canAdd && styles.stepperDisabled]}>
               <Pressable
                 accessibilityLabel="Disminuir cantidad"
@@ -421,8 +403,11 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   noImage: { alignItems: "center", gap: spacing.sm },
   noImageText: { color: colors.muted, fontSize: 14, fontWeight: "700" },
   identity: { gap: 4 },
+  nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  skuLine: { color: colors.muted, fontSize: 13 },
+  priceBlock: { flex: 1, minWidth: 0 },
   brand: { color: colors.muted, fontSize: 14, fontWeight: "700" },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  title: { flex: 1, color: colors.text, fontSize: 24, fontWeight: "800" },
   skuChip: {
     alignSelf: "flex-start",
     marginTop: 4,
