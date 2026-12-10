@@ -208,7 +208,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   metricValue: { color: colors.text, fontSize: 23, fontWeight: "800" },
   metricDescription: { color: colors.muted, fontSize: 12 },
   metricAction: { alignSelf: "flex-start", paddingVertical: spacing.sm },
-  metricActionText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+  metricActionText: { color: colors.accentText, fontSize: 13, fontWeight: "700" },
   errorCard: {
     gap: spacing.sm,
     padding: spacing.md,

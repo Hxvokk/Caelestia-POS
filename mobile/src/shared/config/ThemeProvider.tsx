@@ -9,9 +9,9 @@ import {
 } from "react";
 import { Platform, useColorScheme } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { darkColors, lightColors, type ColorTokens } from "./theme";
+import { darkColors, darkGradients, lightColors, lightGradients, type ColorTokens, type Gradients } from "./theme";
 
-export type { ColorTokens } from "./theme";
+export type { ColorTokens, Gradients } from "./theme";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -19,6 +19,7 @@ const STORAGE_KEY = "caelestia.theme.preference";
 
 type ThemeContextValue = {
   colors: ColorTokens;
+  gradients: Gradients;
   scheme: "light" | "dark";
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
@@ -26,6 +27,7 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue>({
   colors: lightColors,
+  gradients: lightGradients,
   scheme: "light",
   preference: "light",
   setPreference: () => undefined,
@@ -82,7 +84,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     preference === "system" ? (systemScheme === "dark" ? "dark" : "light") : preference;
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ colors: scheme === "dark" ? darkColors : lightColors, scheme, preference, setPreference }),
+    () => ({
+      colors: scheme === "dark" ? darkColors : lightColors,
+      gradients: scheme === "dark" ? darkGradients : lightGradients,
+      scheme,
+      preference,
+      setPreference,
+    }),
     [scheme, preference, setPreference],
   );
 
@@ -92,6 +100,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useColors(): ColorTokens {
   return useContext(ThemeContext).colors;
+}
+
+export function useGradients(): Gradients {
+  return useContext(ThemeContext).gradients;
 }
 
 export function useThemePreference() {

@@ -195,7 +195,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   infoCopy: { flex: 1, gap: 2 },
   infoLabel: { color: colors.muted, fontSize: 13 },
   infoValue: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  infoTotal: { color: colors.primary, fontSize: 26, fontWeight: "800" },
+  infoTotal: { color: colors.accentText, fontSize: 26, fontWeight: "800" },
   divider: { height: 1, backgroundColor: colors.border },
   itemsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   itemsTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
@@ -205,7 +205,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.blueBackground,
   },
-  countText: { color: colors.primary, fontSize: 13, fontWeight: "800" },
+  countText: { color: colors.accentText, fontSize: 13, fontWeight: "800" },
   itemsCard: {
     paddingHorizontal: spacing.sm,
     borderWidth: 1,
@@ -258,6 +258,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.blueBackground,
   },
-  secondaryButtonText: { color: colors.primary, fontSize: 16, fontWeight: "800" },
+  secondaryButtonText: { color: colors.accentText, fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.75 },
 });

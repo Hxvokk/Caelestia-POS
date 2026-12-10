@@ -363,7 +363,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.blueBackground,
   },
   filterTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  clearFilters: { color: colors.primary, fontSize: 14, fontWeight: "800", textAlign: "center" },
+  clearFilters: { color: colors.accentText, fontSize: 14, fontWeight: "800", textAlign: "center" },
   resultCount: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   noResults: { color: colors.muted, textAlign: "center", paddingVertical: spacing.lg },
   inlineError: { color: colors.danger, fontSize: 13 },

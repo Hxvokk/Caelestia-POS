@@ -147,7 +147,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.blueBackground,
   },
-  countValue: { color: colors.primary, fontSize: 17, fontWeight: "800" },
+  countValue: { color: colors.accentText, fontSize: 17, fontWeight: "800" },
   countLabel: { color: colors.muted, fontSize: 11 },
   itemCard: {
     flexDirection: "row",
@@ -189,7 +189,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.blueBackground,
   },
-  priceText: { color: colors.primary, fontSize: 14, fontWeight: "800" },
+  priceText: { color: colors.accentText, fontSize: 14, fontWeight: "800" },
   removeButton: {
     width: 42,
     height: 42,
@@ -220,7 +220,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   totalDetail: { color: colors.muted, fontSize: 12 },
   totalDivider: { alignSelf: "stretch", width: 1, backgroundColor: colors.border },
   totalAmountBlock: { flex: 1, minWidth: 0, gap: 2 },
-  total: { color: colors.primary, fontSize: 24, fontWeight: "800" },
+  total: { color: colors.accentText, fontSize: 24, fontWeight: "800" },
   primaryButton: {
     minHeight: 52,
     flexDirection: "row",

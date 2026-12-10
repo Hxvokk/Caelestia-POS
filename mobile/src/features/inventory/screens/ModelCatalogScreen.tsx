@@ -900,7 +900,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   selectOptionText: { color: colors.text, fontSize: 14 },
-  selectedText: { color: colors.primary, fontWeight: "800" },
+  selectedText: { color: colors.accentText, fontWeight: "800" },
   checkRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 36 },
   checkText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   filterError: { color: colors.danger, fontSize: 13 },
@@ -913,7 +913,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.blueBackground,
   },
-  clearText: { color: colors.primary, fontSize: 14, fontWeight: "800" },
+  clearText: { color: colors.accentText, fontSize: 14, fontWeight: "800" },
   applyButton: {
     flex: 1,
     minHeight: 44,
@@ -959,7 +959,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.blueBackground,
   },
-  brandBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  brandBadgeText: { color: colors.accentText, fontSize: 11, fontWeight: "800" },
   modelName: { color: colors.text, fontSize: 16, fontWeight: "800" },
   specList: { gap: 5, marginTop: spacing.xs },
   cardBottom: {
@@ -1034,7 +1034,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   stateButtonSecondary: { backgroundColor: colors.blueBackground },
   stateButtonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "800" },
-  stateButtonSecondaryText: { color: colors.primary },
+  stateButtonSecondaryText: { color: colors.accentText },
   skeletonList: { gap: spacing.md },
   skeletonCard: {
     flexDirection: "row",

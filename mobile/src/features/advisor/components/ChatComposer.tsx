@@ -75,7 +75,7 @@ const createStyles = (colors: ColorTokens) =>
     wrap: { gap: spacing.sm },
     chipRow: { gap: spacing.sm, paddingVertical: 2 },
     chip: { minHeight: 36, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.blueBackground },
-    chipText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+    chipText: { color: colors.accentText, fontSize: 13, fontWeight: "700" },
     inputRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm },
     input: {
       flex: 1,

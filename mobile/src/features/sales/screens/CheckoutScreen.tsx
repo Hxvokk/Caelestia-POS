@@ -555,7 +555,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.blueBackground,
   },
-  secondaryButtonText: { color: colors.primary, fontSize: 16, fontWeight: "800" },
+  secondaryButtonText: { color: colors.accentText, fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.75 },
   stateWrap: {
     flex: 1,

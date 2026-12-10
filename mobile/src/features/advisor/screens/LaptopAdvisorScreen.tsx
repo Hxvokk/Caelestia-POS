@@ -361,7 +361,7 @@ const createStyles = (colors: ColorTokens) =>
       borderRadius: 20,
       backgroundColor: colors.blueBackground,
     },
-    newChatText: { color: colors.primary, fontSize: 13, fontWeight: "800" },
+    newChatText: { color: colors.accentText, fontSize: 13, fontWeight: "800" },
     pressed: { opacity: 0.75 },
     list: { gap: spacing.md, padding: spacing.lg },
     cards: { gap: spacing.md },

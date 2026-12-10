@@ -237,7 +237,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
   },
   totalLabel: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  total: { flex: 1, color: colors.primary, fontSize: 24, fontWeight: "800", textAlign: "right" },
+  total: { flex: 1, color: colors.accentText, fontSize: 24, fontWeight: "800", textAlign: "right" },
   sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
   itemsCard: {
     paddingHorizontal: spacing.sm,
@@ -289,7 +289,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.blueBackground,
   },
-  secondaryButtonText: { color: colors.primary, fontSize: 16, fontWeight: "800" },
+  secondaryButtonText: { color: colors.accentText, fontSize: 16, fontWeight: "800" },
   pressed: { opacity: 0.75 },
   stateWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
   stateTitle: { color: colors.muted, fontSize: 16, fontWeight: "700" },

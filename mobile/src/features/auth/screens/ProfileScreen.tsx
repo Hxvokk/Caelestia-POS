@@ -199,7 +199,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.blueBackground,
   },
-  avatarText: { color: colors.primary, fontSize: 22, fontWeight: "800" },
+  avatarText: { color: colors.accentText, fontSize: 22, fontWeight: "800" },
   title: { color: colors.text, fontSize: 22, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   sectionTitle: { marginTop: spacing.xs, color: colors.text, fontSize: 16, fontWeight: "800" },

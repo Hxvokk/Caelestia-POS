@@ -111,7 +111,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   eyebrow: {
-    color: colors.primary,
+    color: colors.accentText,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 2,

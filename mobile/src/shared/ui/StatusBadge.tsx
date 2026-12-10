@@ -27,5 +27,5 @@ const createStyles = (colors: ColorTokens) =>
     infoBox: { backgroundColor: colors.indigoBackground },
     infoText: { color: colors.indigo },
     neutralBox: { backgroundColor: colors.blueBackground },
-    neutralText: { color: colors.primary },
+    neutralText: { color: colors.accentText },
   });

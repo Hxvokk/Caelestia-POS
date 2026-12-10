@@ -94,7 +94,7 @@ const createStyles = (colors: ColorTokens) =>
     top: { flexDirection: "row", gap: spacing.sm },
     info: { flex: 1, minWidth: 0, gap: 4 },
     brandBadge: { alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.blueBackground },
-    brandText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+    brandText: { color: colors.accentText, fontSize: 11, fontWeight: "800" },
     name: { color: colors.text, fontSize: 16, fontWeight: "800" },
     price: { color: colors.text, fontSize: 17, fontWeight: "800" },
     check: { position: "absolute", top: 0, right: 0, width: 26, height: 26, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: colors.primary },

@@ -95,7 +95,7 @@ const createStyles = (colors: ColorTokens) =>
     header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
     title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
     countChip: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: 10, backgroundColor: colors.blueBackground },
-    countText: { color: colors.primary, fontSize: 12, fontWeight: "800" },
+    countText: { color: colors.accentText, fontSize: 12, fontWeight: "800" },
     table: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, overflow: "hidden" },
     row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border },
     label: { width: 92, padding: 10, color: colors.muted, fontSize: 12, fontWeight: "700", backgroundColor: colors.background },

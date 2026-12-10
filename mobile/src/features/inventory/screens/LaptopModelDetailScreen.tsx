@@ -430,7 +430,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.blueBackground,
   },
-  brandBadgeText: { color: colors.primary, fontSize: 12, fontWeight: "800" },
+  brandBadgeText: { color: colors.accentText, fontSize: 12, fontWeight: "800" },
   noImage: { alignItems: "center", gap: spacing.sm },
   noImageText: { color: colors.muted, fontSize: 14, fontWeight: "700" },
   identity: { gap: 4 },
@@ -444,7 +444,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.blueBackground,
   },
-  skuText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+  skuText: { color: colors.accentText, fontSize: 13, fontWeight: "700" },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800" },
   specGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   specTile: {
@@ -475,7 +475,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.blueBackground,
   },
   priceLabel: { color: colors.muted, fontSize: 13 },
-  price: { color: colors.primary, fontSize: 24, fontWeight: "800" },
+  price: { color: colors.accentText, fontSize: 24, fontWeight: "800" },
   availabilityPart: { flex: 1, gap: 6 },
   availabilityChip: {
     flexDirection: "row",
@@ -515,7 +515,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.blueBackground,
   },
-  editButtonText: { color: colors.primary, fontSize: 15, fontWeight: "800" },
+  editButtonText: { color: colors.accentText, fontSize: 15, fontWeight: "800" },
   footer: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,

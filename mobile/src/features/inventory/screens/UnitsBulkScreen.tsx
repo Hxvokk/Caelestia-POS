@@ -434,7 +434,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.blueBackground,
   },
-  brandBadgeText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+  brandBadgeText: { color: colors.accentText, fontSize: 11, fontWeight: "800" },
   specList: { gap: 5, marginTop: spacing.xs },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },

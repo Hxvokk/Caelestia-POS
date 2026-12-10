@@ -34,82 +34,108 @@ export type ColorTokens = {
   headerArc: string;
   headerGlow: string;
   screenBackground: string;
+  /** Text fields and wells inside cards. */
+  field: string;
+  /** Thin separators between rows. */
+  divider: string;
+  disabled: string;
+  /** Background of the bottom navigation bar. */
+  tabBar: string;
+  /** Bright accent for key figures and icons that need to glow. */
+  luminous: string;
+  /** Accent for text over cards (links, prices, chip labels): luminous in dark, the primary blue in light. */
+  accentText: string;
+  info: string;
 };
 
 export const lightColors: ColorTokens = {
-  background: "#F6F8FF",
-  surface: "#FFFFFF",
-  text: "#0F1A3A",
-  muted: "#5A6B8F",
-  primary: "#174BD8",
-  primaryDark: "#101F59",
+  background: "#F0F4FF",
+  surface: "#E5ECFA",
+  surfaceElevated: "#FFFFFF",
+  field: "#E8EEFC",
+  border: "#C5D5F3",
+  divider: "#D2DDF0",
+  text: "#080F20",
+  muted: "#52627E",
+  disabled: "#8996AD",
+  primary: "#0055F5",
+  primaryDark: "#0049E8",
   onPrimary: "#FFFFFF",
+  luminous: "#1677FF",
+  accentText: "#0055F5",
+  accent: "#0055F5",
+  focus: "#0055F5",
   navy: "#101F59",
   navyMid: "#172B6A",
   navyHighlight: "#23428C",
-  indigo: "#282579",
+  indigo: "#4F46E5",
   indigoLight: "#37399A",
-  accent: "#65B8FF",
-  border: "#D6E2FA",
-  blueBackground: "#E3EBFF",
-  indigoBackground: "#ECEBFF",
-  success: "#18794E",
-  successBackground: "#EAF7EF",
-  tealBackground: "#E7F7F6",
-  warning: "#8A5A00",
-  warningBackground: "#FFF5D8",
-  danger: "#B42318",
-  dangerBackground: "#FFF0EF",
-  skeleton: "#E2E9F8",
-  skeletonStrong: "#BFCBE8",
-  surfaceElevated: "#F5F8FF",
+  blueBackground: "#D8E5FF",
+  indigoBackground: "#E6E8FF",
+  success: "#147839",
+  successBackground: "#DFF3E6",
+  tealBackground: "#DDF1F6",
+  warning: "#A94E08",
+  warningBackground: "#FCEFD4",
+  danger: "#CA2323",
+  dangerBackground: "#FBE4E5",
+  info: "#1D4ED8",
+  skeleton: "#DCE5F7",
+  skeletonStrong: "#C5D5F3",
   imageSurface: "#F4F6FA",
-  focus: "#174BD8",
-  headerBackground: "#EEF3FF",
-  headerText: "#0F1A3A",
-  headerMuted: "#4A5B80",
+  headerBackground: "#E1E9FC",
+  headerText: "#080F20",
+  headerMuted: "#3F4F6B",
   headerButton: "#FFFFFFCC",
   headerArc: "#6B8DF2",
-  headerGlow: "#A9C4FF",
-  screenBackground: "#EEF3FF",
+  headerGlow: "#A5C4FF",
+  screenBackground: "#F0F4FF",
+  tabBar: "#EAF0FC",
 };
 
 export const darkColors: ColorTokens = {
-  background: "#050A1C",
-  surface: "#0D1736",
-  text: "#F3F6FF",
-  muted: "#9FB0D6",
-  primary: "#3F7DFF",
-  primaryDark: "#8DB4FF",
+  background: "#050A14",
+  surface: "#0C1424",
+  surfaceElevated: "#111D32",
+  field: "#0B1220",
+  border: "#243653",
+  divider: "#1B2940",
+  text: "#F5F7FF",
+  muted: "#A4B3CB",
+  disabled: "#64748B",
+  primary: "#1464F4",
+  primaryDark: "#0755E9",
   onPrimary: "#FFFFFF",
-  navy: "#070D26",
-  navyMid: "#0D1736",
-  navyHighlight: "#12204A",
-  indigo: "#B4B7FF",
+  luminous: "#00A8FF",
+  accentText: "#00A8FF",
+  accent: "#00A8FF",
+  focus: "#1464F4",
+  navy: "#070D1B",
+  navyMid: "#0C1424",
+  navyHighlight: "#111D32",
+  indigo: "#818CF8",
   indigoLight: "#33336B",
-  accent: "#7FB6FF",
-  border: "#1E2F63",
-  blueBackground: "#10204F",
-  indigoBackground: "#1A2060",
-  success: "#3DD68C",
-  successBackground: "#0C2B2A",
-  tealBackground: "#0F2B3A",
-  warning: "#E6B34A",
-  warningBackground: "#2A2110",
-  danger: "#FF6B6B",
-  dangerBackground: "#35151F",
-  skeleton: "#13204A",
-  skeletonStrong: "#1B2C5E",
-  surfaceElevated: "#12204A",
+  blueBackground: "#142748",
+  indigoBackground: "#1A1F4D",
+  success: "#22C55E",
+  successBackground: "#0E2A22",
+  tealBackground: "#0C2A33",
+  warning: "#FBBF24",
+  warningBackground: "#2B2210",
+  danger: "#FF525F",
+  dangerBackground: "#2D1420",
+  info: "#38BDF8",
+  skeleton: "#0F1A30",
+  skeletonStrong: "#1B2940",
   imageSurface: "#E9EDF4",
-  focus: "#3F7DFF",
-  headerBackground: "#070D26",
-  headerText: "#FFFFFF",
-  headerMuted: "#E7ECF7",
-  headerButton: "#FFFFFF24",
-  headerArc: "#60A5FA",
-  headerGlow: "#2F5BD8",
-  screenBackground: "#070D26",
+  headerBackground: "#070D1B",
+  headerText: "#F5F7FF",
+  headerMuted: "#C3CFE6",
+  headerButton: "#FFFFFF1F",
+  headerArc: "#2F7BFF",
+  headerGlow: "#2563EB",
+  screenBackground: "#050A14",
+  tabBar: "#090F1D",
 };
 
 export const spacing = {
@@ -139,3 +165,22 @@ export function softShadow(colors: ColorTokens) {
     elevation: 2,
   };
 }
+
+/** Gradients from the design system document, three stops each, to draw with SVG (see GradientBackground). */
+export type Gradients = {
+  header: [string, string, string];
+  button: [string, string, string];
+  featuredCard: [string, string, string];
+};
+
+export const lightGradients: Gradients = {
+  header: ["#F0F4FF", "#DFE9FF", "#B7CEFA"],
+  button: ["#0049E8", "#0055F5", "#246BFD"],
+  featuredCard: ["#EDF3FF", "#DCE7FD", "#C3D6FC"],
+};
+
+export const darkGradients: Gradients = {
+  header: ["#050A14", "#0A1B3D", "#1648A8"],
+  button: ["#0755E9", "#1464F4", "#1685FF"],
+  featuredCard: ["#0C1424", "#10234A", "#12366C"],
+};
