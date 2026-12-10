@@ -252,7 +252,7 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   style={({ pressed }) => [styles.saleCard, pressed && styles.pressed]}
                 >
                   <View style={styles.saleIcon}>
-                    <Ionicons name="receipt-outline" size={26} color={colors.primary} />
+                    <Ionicons name={sale.paymentMethod === "efectivo" ? "cash-outline" : "card-outline"} size={26} color={colors.primary} />
                   </View>
                   <View style={styles.saleInfo}>
                     <View style={styles.saleHeading}>

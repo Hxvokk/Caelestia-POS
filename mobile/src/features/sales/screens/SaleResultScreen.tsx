@@ -8,6 +8,7 @@ import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { PopIn } from "../../../shared/ui/PopIn";
 
 export function SaleResultScreen() {
   const colors = useColors();
@@ -33,11 +34,13 @@ export function SaleResultScreen() {
       />
       <View style={styles.body}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={[styles.halo, isRejected ? styles.haloRejected : styles.haloApproved]}>
-            <View style={[styles.badge, isRejected ? styles.badgeRejected : styles.badgeApproved]}>
-              <Ionicons name={isRejected ? "close" : "checkmark"} size={44} color={colors.onPrimary} />
+          <PopIn style={styles.popIn}>
+            <View style={[styles.halo, isRejected ? styles.haloRejected : styles.haloApproved]}>
+              <View style={[styles.badge, isRejected ? styles.badgeRejected : styles.badgeApproved]}>
+                <Ionicons name={isRejected ? "close" : "checkmark"} size={44} color={colors.onPrimary} />
+              </View>
             </View>
-          </View>
+          </PopIn>
           <Text style={styles.title}>{isRejected ? "Pago rechazado" : "Venta completada"}</Text>
           <Text style={styles.description}>
             {isRejected
@@ -160,6 +163,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     padding: spacing.md,
     paddingBottom: spacing.md,
   },
+  popIn: { alignSelf: "center" },
   halo: {
     alignSelf: "center",
     width: 150,
