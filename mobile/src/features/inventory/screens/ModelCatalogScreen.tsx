@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -32,6 +31,8 @@ import { ProductImage } from "../../../shared/ui/ProductImage";
 import { SpecLine } from "../../../shared/ui/SpecLine";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 import { FilterChip } from "../../../shared/ui/FilterChip";
+import { SortButton } from "../../../shared/ui/SortButton";
+import { memoryOptions, nextSortOrder, priceOptions, sortByPrice, type SortOrder } from "../utils/catalogOptions";
 import { SearchField } from "../../../shared/ui/SearchField";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -42,8 +43,6 @@ const PROCESSOR_FAMILIES: { label: string; pattern: RegExp }[] = [
   { label: "Apple", pattern: /apple|\bm[1-9]\b/i },
   { label: "Qualcomm", pattern: /qualcomm|snapdragon/i },
 ];
-
-const RAM_OPTIONS = ["8", "16", "32", "64"];
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("es-MX", {
@@ -69,6 +68,7 @@ export function ModelCatalogScreen() {
   const cartCount = cartItems.length;
   const cartIsFull = cartCount >= MAX_CART_ITEMS;
   const filtersRef = useRef<LaptopModelFilters>({});
+  const listRef = useRef<FlatList<LaptopModel>>(null);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [models, setModels] = useState<LaptopModel[]>([]);
   const [units, setUnits] = useState<LaptopUnit[]>([]);
@@ -81,6 +81,12 @@ export function ModelCatalogScreen() {
   const [minMemoryGb, setMinMemoryGb] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const [advancedApplied, setAdvancedApplied] = useState(false);
+  const [sortOrder, setSortOrder] = useState<SortOrder>("none");
+  // Price and RAM lists come from the unfiltered catalog, so they only offer values that exist.
+  const [catalogStats, setCatalogStats] = useState<{ prices: number[]; memories: (number | null)[] }>({
+    prices: [],
+    memories: [],
+  });
   const [showFilters, setShowFilters] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +106,12 @@ export function ModelCatalogScreen() {
         getBrands(),
       ]);
       setModels(nextModels);
+      if (Object.values(activeFilters).every((value) => value === undefined)) {
+        setCatalogStats({
+          prices: nextModels.map((model) => model.price),
+          memories: nextModels.map((model) => model.ramGb ?? model.unifiedMemoryGb),
+        });
+      }
       setUnits(nextUnits);
       setBrands(nextBrands);
     } catch (loadError) {
@@ -117,6 +129,19 @@ export function ModelCatalogScreen() {
         .catch(() => setCurrentUser(null));
     }, [loadCatalog, setCurrentUser]),
   );
+
+  const priceChoices = useMemo(() => priceOptions(catalogStats.prices), [catalogStats.prices]);
+  const ramChoices = useMemo(() => memoryOptions(catalogStats.memories), [catalogStats.memories]);
+  const minPriceChoices = priceChoices.filter((option) => !maxPrice || Number(option.value) <= Number(maxPrice));
+  const maxPriceChoices = priceChoices.filter((option) => !minPrice || Number(option.value) >= Number(minPrice));
+  const changeMinPrice = (value: string) => {
+    setMinPrice(value);
+    if (value && maxPrice && Number(maxPrice) < Number(value)) setMaxPrice("");
+  };
+  const changeMaxPrice = (value: string) => {
+    setMaxPrice(value);
+    if (value && minPrice && Number(minPrice) > Number(value)) setMinPrice("");
+  };
 
   const availableByModel = useMemo(() => {
     const counts = new Map<number, number>();
@@ -151,18 +176,65 @@ export function ModelCatalogScreen() {
     });
   };
 
+  const inCartByModel = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const cartItem of cartItems) counts.set(cartItem.modelId, (counts.get(cartItem.modelId) ?? 0) + 1);
+    return counts;
+  }, [cartItems]);
+
+  // The cart handlers close over the latest cart and units; going through a ref keeps the callbacks given to the
+  // memoized cards stable so they are not rebuilt on every render.
+  const cartActions = useRef({ add: addModelToCart, remove: removeModelFromCart });
+  useEffect(() => {
+    cartActions.current = { add: addModelToCart, remove: removeModelFromCart };
+  });
+  const handleAdd = useCallback((model: LaptopModel) => cartActions.current.add(model), []);
+  const handleRemove = useCallback((model: LaptopModel) => cartActions.current.remove(model), []);
+  const openModel = useCallback(
+    (modelId: number) => router.push({ pathname: "/models/[id]", params: { id: String(modelId) } }),
+    [],
+  );
+
+  const renderModel = useCallback(
+    ({ item }: { item: LaptopModel }) => {
+      const stock = availableByModel.get(item.id) ?? 0;
+      const inStock = stock > 0;
+      const inCart = inCartByModel.get(item.id) ?? 0;
+      const canAdd = inStock && inCart < stock && !cartIsFull;
+      const addLabel = !inStock
+        ? "Sin stock"
+        : inCart >= stock
+          ? "En el carrito"
+          : cartIsFull
+            ? "Límite del carrito"
+            : "Agregar";
+      return (
+        <ModelCard
+          addLabel={addLabel}
+          canAdd={canAdd}
+          inCart={inCart}
+          item={item}
+          onAdd={handleAdd}
+          onOpen={openModel}
+          onRemove={handleRemove}
+        />
+      );
+    },
+    [availableByModel, inCartByModel, cartIsFull, handleAdd, handleRemove, openModel],
+  );
+
   const visibleModels = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("es-MX");
     const family = PROCESSOR_FAMILIES.find((item) => item.label === appliedProcessor);
-    return models.filter(
+    return sortByPrice(models.filter(
       (model) =>
         (!family || family.pattern.test(String(model.processorOrChip ?? ""))) &&
         (!query ||
           [model.name, model.brandName, model.sku, model.processorOrChip].some((value) =>
             String(value ?? "").toLocaleLowerCase("es-MX").includes(query),
           )),
-    );
-  }, [models, search, appliedProcessor]);
+    ), sortOrder);
+  }, [models, search, appliedProcessor, sortOrder]);
 
   const buildFilters = (brandId: number | null): LaptopModelFilters | null => {
     const min = minPrice.trim() ? Number(minPrice) : undefined;
@@ -224,10 +296,13 @@ export function ModelCatalogScreen() {
     setMinMemoryGb("");
     setAvailableOnly(false);
     setAdvancedApplied(false);
+    setSortOrder("none");
     setFilterError(null);
     void loadCatalog({});
   };
 
+  const sortLabel =
+    sortOrder === "asc" ? "Precio: menor a mayor" : sortOrder === "desc" ? "Precio: mayor a menor" : null;
   const hasQuery = search.trim().length > 0;
   const hasActiveFilters = hasQuery || selectedBrandId !== null || advancedApplied;
   const initialLoading = isLoading && models.length === 0 && !error;
@@ -319,6 +394,10 @@ export function ModelCatalogScreen() {
       />
       <View style={styles.body}>
         <FlatList
+          ref={listRef}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
           contentContainerStyle={styles.list}
           data={initialLoading ? [] : visibleModels}
           keyboardShouldPersistTaps="handled"
@@ -362,6 +441,20 @@ export function ModelCatalogScreen() {
                     />
                   ))}
                 </ScrollView>
+                <SortButton
+                  icon={sortOrder === "asc" ? "arrow-up" : sortOrder === "desc" ? "arrow-down" : "swap-vertical"}
+                  label={
+                    sortOrder === "asc"
+                      ? "Orden: menor precio primero"
+                      : sortOrder === "desc"
+                        ? "Orden: mayor precio primero"
+                        : "Ordenar por precio"
+                  }
+                  onPress={() => {
+                    setSortOrder((current) => nextSortOrder(current));
+                    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+                  }}
+                />
                 <Pressable
                   accessibilityLabel="Más filtros"
                   accessibilityRole="button"
@@ -381,26 +474,30 @@ export function ModelCatalogScreen() {
               {showFilters ? (
                 <View style={styles.filterPanel}>
                   <View style={styles.filterRow}>
-                    <LabeledInput
-                      keyboardType="decimal-pad"
-                      label="Precio mínimo"
-                      onChangeText={setMinPrice}
-                      placeholder="$ MXN"
-                      value={minPrice}
-                    />
-                    <LabeledInput
-                      keyboardType="decimal-pad"
-                      label="Precio máximo"
-                      onChangeText={setMaxPrice}
-                      placeholder="$ MXN"
-                      value={maxPrice}
-                    />
+                    <View style={styles.filterCell}>
+                      <SelectField
+                        anyLabel="Sin mínimo"
+                        label="Precio mínimo"
+                        onChange={changeMinPrice}
+                        options={minPriceChoices}
+                        value={minPrice}
+                      />
+                    </View>
+                    <View style={styles.filterCell}>
+                      <SelectField
+                        anyLabel="Sin máximo"
+                        label="Precio máximo"
+                        onChange={changeMaxPrice}
+                        options={maxPriceChoices}
+                        value={maxPrice}
+                      />
+                    </View>
                   </View>
                   <SelectField
                     anyLabel="Cualquiera"
                     label="RAM mínima"
                     onChange={setMinMemoryGb}
-                    options={RAM_OPTIONS.map((value) => ({ value, label: `${value} GB o más` }))}
+                    options={ramChoices}
                     value={minMemoryGb}
                   />
                   <SelectField
@@ -447,137 +544,115 @@ export function ModelCatalogScreen() {
               {!initialLoading && !error && visibleModels.length > 0 ? (
                 <Text style={styles.resultsLabel}>
                   {visibleModels.length} {visibleModels.length === 1 ? "modelo" : "modelos"}
+                  {sortLabel ? ` · ${sortLabel}` : ""}
                 </Text>
               ) : null}
             </View>
           }
-          renderItem={({ item }) => {
-            const stock = availableByModel.get(item.id) ?? 0;
-            const inStock = stock > 0;
-            const inCart = cartItems.filter((cartItem) => cartItem.modelId === item.id).length;
-            const canAdd = inStock && inCart < stock && !cartIsFull;
-            const addLabel = !inStock
-              ? "Sin stock"
-              : inCart >= stock
-                ? "En el carrito"
-                : cartIsFull
-                  ? "Límite del carrito"
-                  : "Agregar";
-            return (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({ pathname: "/models/[id]", params: { id: String(item.id) } })
-                }
-                style={({ pressed }) => [styles.modelCard, pressed && styles.cardPressed]}
-              >
-                <View style={styles.cardTop}>
-                  <View style={styles.imageBox}>
-                    <ProductImage size="fill" uri={item.imageUrl}
-                accessibilityLabel={`Imagen de ${item.brandName} ${item.name}`} />
-                  </View>
-                  <View style={styles.modelInfo}>
-                    <View style={styles.brandBadge}>
-                      <Text numberOfLines={1} style={styles.brandBadgeText}>
-                        {item.brandName}
-                      </Text>
-                    </View>
-                    <Text numberOfLines={2} style={styles.modelName}>
-                      {item.name}
-                    </Text>
-                    <View style={styles.specList}>
-                      <SpecLine icon="hardware-chip-outline" lines={3} text={item.processorOrChip} />
-                      <SpecLine icon="albums-outline" lines={2} text={formatModelMemory(item)} />
-                      <SpecLine
-                        icon="server-outline"
-                        lines={3}
-                        text={`${item.storageGb} GB ${item.storageType}`}
-                      />
-                    </View>
-                    <View style={styles.cardBottom}>
-                  <View style={styles.priceBlock}>
-                    <Text adjustsFontSizeToFit numberOfLines={1} style={styles.price}>
-                      {formatPrice(item.price)}
-                    </Text>
-                  </View>
-                  {inCart > 0 ? (
-                    <View style={styles.cartStepper}>
-                      <Pressable
-                        accessibilityLabel={`Quitar una unidad de ${item.brandName} ${item.name} del carrito`}
-                        accessibilityRole="button"
-                        onPress={() => removeModelFromCart(item)}
-                        style={styles.cartStepButton}
-                      >
-                        <Ionicons
-                          name={inCart === 1 ? "trash-outline" : "remove"}
-                          size={20}
-                          color={colors.onPrimary}
-                        />
-                      </Pressable>
-                      <Text style={styles.cartStepValue}>{inCart}</Text>
-                      <Pressable
-                        accessibilityLabel={`Agregar otra unidad de ${item.brandName} ${item.name} al carrito`}
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: !canAdd }}
-                        disabled={!canAdd}
-                        onPress={() => addModelToCart(item)}
-                        style={[styles.cartStepButton, !canAdd && styles.cartStepDisabled]}
-                      >
-                        <Ionicons name="add" size={20} color={colors.onPrimary} />
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <PrimaryButton
-                      accessibilityLabel={`Agregar ${item.brandName} ${item.name} al carrito`}
-                      disabled={!canAdd}
-                      icon="cart-outline"
-                      label={addLabel}
-                      onPress={() => addModelToCart(item)}
-                      style={styles.addButton}
-                    />
-                  )}
-                    </View>
-                  </View>
-                </View>
-              </Pressable>
-            );
-          }}
+          renderItem={renderModel}
         />
       </View>
     </SafeAreaView>
   );
 }
 
-function LabeledInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  keyboardType,
+/** One catalog card. It is memoized so reordering or filtering only moves cards instead of rebuilding them. */
+const ModelCard = memo(function ModelCard({
+  item,
+  inCart,
+  canAdd,
+  addLabel,
+  onOpen,
+  onAdd,
+  onRemove,
 }: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  keyboardType?: "decimal-pad" | "number-pad";
+  item: LaptopModel;
+  inCart: number;
+  canAdd: boolean;
+  addLabel: string;
+  onOpen: (modelId: number) => void;
+  onAdd: (model: LaptopModel) => void;
+  onRemove: (model: LaptopModel) => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.inputGroup}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        keyboardType={keyboardType}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        style={styles.smallInput}
-        value={value}
-      />
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(item.id)}
+      style={({ pressed }) => [styles.modelCard, pressed && styles.cardPressed]}
+    >
+      <View style={styles.cardTop}>
+        <View style={styles.imageBox}>
+          <ProductImage size="fill" uri={item.imageUrl}
+      accessibilityLabel={`Imagen de ${item.brandName} ${item.name}`} />
+        </View>
+        <View style={styles.modelInfo}>
+          <View style={styles.brandBadge}>
+            <Text numberOfLines={1} style={styles.brandBadgeText}>
+              {item.brandName}
+            </Text>
+          </View>
+          <Text numberOfLines={2} style={styles.modelName}>
+            {item.name}
+          </Text>
+          <View style={styles.specList}>
+            <SpecLine icon="hardware-chip-outline" lines={3} text={item.processorOrChip} />
+            <SpecLine icon="albums-outline" lines={2} text={formatModelMemory(item)} />
+            <SpecLine
+              icon="server-outline"
+              lines={3}
+              text={`${item.storageGb} GB ${item.storageType}`}
+            />
+          </View>
+          <View style={styles.cardBottom}>
+        <View style={styles.priceBlock}>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.price}>
+            {formatPrice(item.price)}
+          </Text>
+        </View>
+        {inCart > 0 ? (
+          <View style={styles.cartStepper}>
+            <Pressable
+              accessibilityLabel={`Quitar una unidad de ${item.brandName} ${item.name} del carrito`}
+              accessibilityRole="button"
+              onPress={() => onRemove(item)}
+              style={styles.cartStepButton}
+            >
+              <Ionicons
+                name={inCart === 1 ? "trash-outline" : "remove"}
+                size={20}
+                color={colors.onPrimary}
+              />
+            </Pressable>
+            <Text style={styles.cartStepValue}>{inCart}</Text>
+            <Pressable
+              accessibilityLabel={`Agregar otra unidad de ${item.brandName} ${item.name} al carrito`}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canAdd }}
+              disabled={!canAdd}
+              onPress={() => onAdd(item)}
+              style={[styles.cartStepButton, !canAdd && styles.cartStepDisabled]}
+            >
+              <Ionicons name="add" size={20} color={colors.onPrimary} />
+            </Pressable>
+          </View>
+        ) : (
+          <PrimaryButton
+            accessibilityLabel={`Agregar ${item.brandName} ${item.name} al carrito`}
+            disabled={!canAdd}
+            icon="cart-outline"
+            label={addLabel}
+            onPress={() => onAdd(item)}
+            style={styles.addButton}
+          />
+        )}
+          </View>
+        </View>
+      </View>
+    </Pressable>
   );
-}
+});
 
 function SelectField({
   label,
@@ -615,7 +690,7 @@ function SelectField({
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.muted} />
       </Pressable>
       {open ? (
-        <View style={styles.selectList}>
+        <ScrollView nestedScrollEnabled style={styles.selectList}>
           {[{ value: "", label: anyLabel }, ...options].map((option) => (
             <Pressable
               accessibilityRole="menuitem"
@@ -633,7 +708,7 @@ function SelectField({
               ) : null}
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -779,18 +854,8 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   filterRow: { flexDirection: "row", gap: spacing.sm },
-  inputGroup: { flex: 1, gap: 4 },
+  filterCell: { flex: 1, minWidth: 0 },
   fieldLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  smallInput: {
-    minHeight: 42,
-    paddingHorizontal: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontSize: 14,
-  },
   selectGroup: { gap: 4 },
   selectButton: {
     minHeight: 44,
@@ -805,6 +870,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   selectValue: { color: colors.text, fontSize: 14 },
   selectList: {
+    maxHeight: 240,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.border,
@@ -913,9 +979,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     fontWeight: "800",
     textAlign: "center",
   },
-  addButtonDisabled: { backgroundColor: colors.background },
-  addText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
-  addTextDisabled: { color: colors.muted },
   statePanel: {
     flexGrow: 1,
     alignItems: "center",
