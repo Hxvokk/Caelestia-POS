@@ -10,6 +10,16 @@ namespace Api.Modules.Advisor.Controllers;
 [Authorize(Roles = "administrador,vendedor")]
 public sealed class AdvisorController(IRecommendationService recommendationService) : ControllerBase
 {
+    [HttpPost("turn")]
+    [ProducesResponseType<AdvisorTurnAnswer>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<AdvisorTurnAnswer>> Turn(
+        AdvisorTurnRequest request, [FromServices] IRecommendationAiClient aiClient, CancellationToken cancellationToken)
+    {
+        var response = await aiClient.AnswerTurnAsync(request.Message, request.Needs, request.HasBudget, cancellationToken);
+        return response is null ? NoContent() : Ok(response);
+    }
+
     [HttpPost("recommendations")]
     [ProducesResponseType<LaptopRecommendationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

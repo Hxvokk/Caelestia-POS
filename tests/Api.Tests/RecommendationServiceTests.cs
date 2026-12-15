@@ -8,6 +8,101 @@ namespace Api.Tests;
 
 public sealed class RecommendationServiceTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EachUseGetsItsOwnBestModelsInsteadOfTheSameThree(bool useAi)
+    {
+        var gaming = await IdsFor("Necesito una laptop para videojuegos", 50_000m, useAi);
+        var programming = await IdsFor("Necesito una laptop para programación", 50_000m, useAi);
+        var office = await IdsFor("Necesito una laptop para oficina", 50_000m, useAi);
+        var design = await IdsFor("Necesito una laptop para diseño", 50_000m, useAi);
+
+        Assert.Equal(new long[] { 4, 5, 6 }, gaming.OrderBy(id => id));
+        Assert.Equal(new long[] { 3, 5, 6 }, programming.OrderBy(id => id));
+        Assert.Equal(new long[] { 3, 4, 6 }, office.OrderBy(id => id));
+        Assert.Contains(6L, design);
+        Assert.NotEqual(gaming.OrderBy(id => id), office.OrderBy(id => id));
+        Assert.NotEqual(gaming.OrderBy(id => id), programming.OrderBy(id => id));
+    }
+
+    [Theory]
+    [InlineData("Necesito una laptop para videojuegos")]
+    [InlineData("Necesito una laptop para oficina")]
+    [InlineData("Necesito una laptop para programación")]
+    [InlineData("Necesito una laptop para diseño")]
+    public async Task NeverRecommendsAMachineFarBelowTheBudget(string needs)
+    {
+        // With $50,000 nothing under $30,000 makes sense, even for office work.
+        var ids = await IdsFor(needs, 50_000m, useAi: false);
+
+        Assert.DoesNotContain(1L, ids);
+        Assert.DoesNotContain(2L, ids);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALowerBudgetStaysCloseToItAndStillFitsTheUse(bool useAi)
+    {
+        // With $40,000 only two models reach the 60% floor, so the three closest to the budget are used.
+        var gaming = await IdsFor("Necesito una laptop para videojuegos", 40_000m, useAi);
+        var office = await IdsFor("Necesito una laptop para oficina", 40_000m, useAi);
+
+        Assert.Equal(4L, gaming.First());
+        Assert.DoesNotContain(5L, gaming);
+        Assert.DoesNotContain(6L, office);
+        Assert.DoesNotContain(1L, gaming);
+        Assert.DoesNotContain(1L, office);
+    }
+
+    [Fact]
+    public async Task AnAiHintCannotPushWeakModelsAheadOfTheBestFitForTheUse()
+    {
+        var gaming = await IdsFor("Necesito una laptop para videojuegos", 50_000m, useAi: true, ai: [1, 2, 3]);
+
+        Assert.Equal(new long[] { 4, 5, 6 }, gaming.OrderBy(id => id));
+    }
+
+    private static async Task<long[]> IdsFor(string needs, decimal budget, bool useAi, long[]? ai = null)
+    {
+        var service = new RecommendationService(
+            new FakeAdvisorRepository(UseCatalog()),
+            new FakeRecommendationAiClient(useAi, ai ?? [1, 2, 3]));
+        var result = await service.RecommendAsync(
+            new LaptopRecommendationRequest { Budget = budget, Needs = needs },
+            CancellationToken.None);
+        return result.Recommendations.Select(model => model.ModelId).ToArray();
+    }
+
+    private static LaptopModel[] UseCatalog() =>
+    [
+        Detailed(1, "Oficina Básica", 12_000m, 8, 256, "Intel Core 3 100U"),
+        Detailed(2, "Oficina Plus", 18_000m, 16, 512, "Intel Core 5 120U"),
+        Detailed(3, "Dev Pro", 32_000m, 32, 1024, "AMD Ryzen 7 7840HS", "Radeon 780M", "básico", null),
+        Detailed(4, "Gamer RTX", 38_000m, 16, 512, "Intel Core i7-13700H", "RTX 4060", "alto", 8m),
+        Detailed(5, "Gamer Ultra", 49_000m, 32, 1024, "Intel Core i9-14900HX", "RTX 4070", "alto", 8m),
+        Detailed(6, "Creator", 45_000m, 32, 2048, "AMD Ryzen 9 7945HX", "RTX 4060", "alto", 8m)
+    ];
+
+    private static LaptopModel Detailed(
+        long id,
+        string name,
+        decimal price,
+        int ram,
+        int storage,
+        string processor,
+        string? gpu = null,
+        string? level = null,
+        decimal? vram = null)
+    {
+        var model = CreateModel(id, name, price, ram, storage, gpu);
+        model.ProcessorOrChip = processor;
+        model.GpuLevel = level;
+        model.GpuVramGb = vram;
+        return model;
+    }
+
     [Fact]
     public async Task LocalFallbackOnlyReturnsCandidatesWithinBudgetAndExplicitRequirements()
     {
@@ -109,13 +204,52 @@ public sealed class RecommendationServiceTests
         Assert.Null(ai.LastNeeds);
     }
 
+    [Theory]
+    [InlineData("Apple")]
+    [InlineData("MacBook")]
+    public async Task RequestedBrandWinsBeforePriceFitAndAiRanking(string requestedBrand)
+    {
+        var models = new[]
+        {
+            CreateModel(1, "MacBook Neo", 20_000m, 16, 512, null, "Apple"),
+            CreateModel(2, "Acer 1", 61_000m, 32, 1024, "RTX 4070", "Acer"),
+            CreateModel(3, "Acer 2", 62_000m, 32, 1024, "RTX 4070", "Acer"),
+            CreateModel(4, "Acer 3", 63_000m, 32, 1024, "RTX 4070", "Acer")
+        };
+        var service = new RecommendationService(new FakeAdvisorRepository(models), new FakeRecommendationAiClient(true, [2, 3, 4]));
+
+        var result = await service.RecommendAsync(
+            new LaptopRecommendationRequest { Needs = $"{requestedBrand} para diseño gráfico", Budget = 70_000m }, CancellationToken.None);
+
+        Assert.Collection(result.Recommendations, model => Assert.Equal(1L, model.ModelId));
+    }
+
+    [Fact]
+    public async Task RequestedBrandOutsideTheBudgetReturnsLabeledAlternatives()
+    {
+        var models = new[]
+        {
+            CreateModel(1, "MacBook", 70_001m, 16, 512, null, "Apple"),
+            CreateModel(2, "Acer", 61_000m, 32, 1024, null, "Acer")
+        };
+        var service = new RecommendationService(new FakeAdvisorRepository(models), new FakeRecommendationAiClient(false, null));
+
+        var result = await service.RecommendAsync(
+            new LaptopRecommendationRequest { Needs = "Apple para diseño gráfico", Budget = 70_000m }, CancellationToken.None);
+
+        Assert.Collection(result.Recommendations, model => Assert.Equal(2L, model.ModelId));
+        Assert.Contains("No hay modelos Apple con stock que cumplan el presupuesto y los requisitos", result.Message);
+        Assert.Contains("otras marcas", result.Message);
+    }
+
     private static LaptopModel CreateModel(
         long id,
         string name,
         decimal price,
         int? ram,
         int storage,
-        string? gpu) =>
+        string? gpu,
+        string brand = "Marca de prueba") =>
         new()
         {
             Id = id,
@@ -125,7 +259,7 @@ public sealed class RecommendationServiceTests
             StorageGb = storage,
             ProcessorOrChip = "CPU de prueba",
             Gpu = gpu,
-            Brand = new Brand { Id = 1, Name = "Marca de prueba" }
+            Brand = new Brand { Id = 1, Name = brand }
         };
 
     private sealed class FakeAdvisorRepository(IReadOnlyList<LaptopModel> models) : IAdvisorRepository
@@ -134,6 +268,9 @@ public sealed class RecommendationServiceTests
             decimal budget,
             CancellationToken cancellationToken) =>
             Task.FromResult(models);
+
+        public Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(models.Select(model => model.Brand.Name).Distinct().ToArray());
 
         public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
             Task.FromResult<decimal?>(null);

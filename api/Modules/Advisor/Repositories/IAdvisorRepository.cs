@@ -8,6 +8,8 @@ public interface IAdvisorRepository
         decimal budget,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken);
+
     Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LaptopModel>> GetAvailableModelsByIdsAsync(

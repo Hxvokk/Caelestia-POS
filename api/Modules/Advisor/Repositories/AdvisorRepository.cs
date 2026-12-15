@@ -19,6 +19,9 @@ public sealed class AdvisorRepository(AppDbContext dbContext) : IAdvisorReposito
             .ThenBy(model => model.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken) =>
+        await dbContext.Brands.Select(brand => brand.Name).ToListAsync(cancellationToken);
+
     public async Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
         await dbContext.LaptopModels
             .AsNoTracking()

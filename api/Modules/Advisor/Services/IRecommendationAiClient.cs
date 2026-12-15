@@ -6,6 +6,9 @@ public interface IRecommendationAiClient
 {
     bool IsConfigured { get; }
 
+    Task<AdvisorTurnAnswer?> AnswerTurnAsync(string message, string? needs, bool hasBudget,
+        CancellationToken cancellationToken) => Task.FromResult<AdvisorTurnAnswer?>(null);
+
     Task<IReadOnlyList<long>?> RankAsync(
         string needs,
         string? software,
@@ -19,3 +22,5 @@ public interface IRecommendationAiClient
         IReadOnlyList<LaptopModel> models,
         CancellationToken cancellationToken);
 }
+
+public sealed record AdvisorTurnAnswer(string Answer, string? Needs);

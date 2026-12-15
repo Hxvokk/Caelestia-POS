@@ -129,6 +129,9 @@ public sealed class RecommendationBudgetTests
             Task.FromResult<IReadOnlyList<LaptopModel>>(
                 Available.Where(model => model.Price <= budget).OrderBy(model => model.Price).ToArray());
 
+        public Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(models.Select(model => model.Brand.Name).Distinct().ToArray());
+
         public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Available.Select(model => (decimal?)model.Price).Max());
 

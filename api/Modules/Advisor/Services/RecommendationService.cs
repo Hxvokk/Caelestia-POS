@@ -72,7 +72,7 @@ public sealed class RecommendationService(
 
             if (NormalizeOptional(aiAnswer?.Answer) is { } answer)
             {
-                return new AdvisorCompareResponse(answer, true, comparedModels);
+                return new AdvisorCompareResponse(FormatKnownPrices(answer, models), true, comparedModels);
             }
         }
 
@@ -365,18 +365,37 @@ public sealed class RecommendationService(
 
     private static string DisplayName(LaptopModel model) => $"{model.Brand.Name} {model.Name}";
 
-    private static int? MemoryGb(LaptopModel model) =>
+    internal static int? MemoryGb(LaptopModel model) =>
         model.RamGb is null && model.UnifiedMemoryGb is null
             ? null
             : Math.Max(model.RamGb ?? 0, model.UnifiedMemoryGb ?? 0);
 
-    private static int GpuLevelRank(LaptopModel model) => model.GpuLevel switch
+    internal static int GpuLevelRank(LaptopModel model) => model.GpuLevel switch
     {
         "alto" => 3,
         "medio" => 2,
         "básico" => 1,
         _ => 0
     };
+
+    /// <summary>
+    /// Rewrites bare occurrences of the compared models' exact prices ("46899") as "$46,899". Only those values are
+    /// touched, so specifications such as "1000 GB" or model codes are never altered.
+    /// </summary>
+    private static string FormatKnownPrices(string text, IReadOnlyList<LaptopModel> models)
+    {
+        foreach (var price in models.Select(model => model.Price).Distinct())
+        {
+            var raw = Math.Round(price, MidpointRounding.AwayFromZero)
+                .ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+            text = System.Text.RegularExpressions.Regex.Replace(
+                text,
+                $@"(?<![\w$.,]){raw}(?:\.00)?(?!\w|[.,]\d)",
+                FormatPrice(price));
+        }
+
+        return text;
+    }
 
     private static string FormatPrice(decimal price) => price.ToString("C0", MexicanCulture);
 
@@ -415,9 +434,29 @@ public sealed class RecommendationService(
         }
 
         var safeNeeds = RemoveContactDetails(request.Needs.Trim());
+        var normalizedNeeds = ComparisonIntentClassifier.Normalize(safeNeeds);
+        var requestedBrands = (await repository.GetCatalogBrandNamesAsync(cancellationToken))
+            .Where(brand => MentionsCatalogBrand(normalizedNeeds, brand))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string? brandFallbackMessage = null;
+        if (requestedBrands.Count > 0)
+        {
+            var brandMatches = eligible.Where(model => requestedBrands.Contains(model.Brand.Name)).ToArray();
+            if (brandMatches.Length > 0)
+            {
+                eligible = brandMatches;
+            }
+            else
+            {
+                var brands = string.Join(", ", requestedBrands.OrderBy(brand => brand, StringComparer.OrdinalIgnoreCase));
+                brandFallbackMessage = $"No hay modelos {brands} con stock que cumplan el presupuesto y los requisitos. Te muestro alternativas de otras marcas.";
+            }
+        }
+
         var safeSoftware = RemoveContactDetails(NormalizeOptional(request.Software) ?? string.Empty);
         var safeResolution = RemoveContactDetails(NormalizeOptional(request.Resolution) ?? string.Empty);
         IReadOnlyList<LaptopModel>? aiRanking = null;
+        IReadOnlyList<long> aiOrder = [];
         var usedAi = false;
         if (aiClient.IsConfigured)
         {
@@ -428,6 +467,7 @@ public sealed class RecommendationService(
                 eligible,
                 cancellationToken);
             var byId = eligible.ToDictionary(model => model.Id);
+            aiOrder = rankedIds?.Distinct().Where(byId.ContainsKey).Take(6).ToArray() ?? [];
             var ranked = rankedIds?
                 .Distinct()
                 .Where(byId.ContainsKey)
@@ -442,13 +482,32 @@ public sealed class RecommendationService(
         }
 
         var selected = aiRanking ?? RankByRules(eligible, safeNeeds, request.Software);
+        var profile = UseFitSelector.Detect(safeNeeds, request.Software);
+        if (eligible.Length > 3)
+        {
+            selected = UseFitSelector.Select(eligible, request.Budget, profile, aiOrder);
+        }
+
         return new LaptopRecommendationResponse(
             "recomendado",
-            usedAi
-                ? "Opciones ordenadas por el asesor y verificadas con el catálogo actual."
-                : "Opciones ordenadas con reglas locales a partir del catálogo disponible.",
+            brandFallbackMessage ?? (eligible.Length > 3
+                ? profile == UseProfile.General
+                    ? "Opciones cercanas a tu presupuesto, de mejor a menor ajuste."
+                    : $"Opciones elegidas para {UseFitSelector.Describe(profile)}, cerca de tu presupuesto y de mejor a menor ajuste."
+                : usedAi
+                    ? "Opciones ordenadas por el asesor y verificadas con el catálogo actual."
+                    : "Opciones ordenadas con reglas locales a partir del catálogo disponible."),
             usedAi,
             selected.Select(model => ToResponse(model, request)).ToArray());
+    }
+
+    private static bool MentionsCatalogBrand(string normalizedNeeds, string brand)
+    {
+        var name = ComparisonIntentClassifier.Normalize(brand).Trim();
+        if (name.Length < 2) return false;
+
+        var aliases = name == "apple" ? "apple|macbooks?|mac" : System.Text.RegularExpressions.Regex.Escape(name);
+        return System.Text.RegularExpressions.Regex.IsMatch(normalizedNeeds, $@"(?<![\p{{L}}\p{{N}}])(?:{aliases})(?![\p{{L}}\p{{N}}])");
     }
 
     private static bool MeetsMinimumRam(LaptopModel model, int? minimumRamGb)
@@ -544,7 +603,7 @@ public sealed class RecommendationService(
             limitations);
     }
 
-    private static string RemoveContactDetails(string value)
+    internal static string RemoveContactDetails(string value)
     {
         var withoutEmail = EmailPattern.Replace(value, "[correo omitido]");
         return PhonePattern.Replace(withoutEmail, "[teléfono omitido]");

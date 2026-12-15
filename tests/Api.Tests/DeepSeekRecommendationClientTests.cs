@@ -12,6 +12,116 @@ namespace Api.Tests;
 public sealed class DeepSeekRecommendationClientTests
 {
     [Fact]
+    public async Task ComparisonAsksForStructuredAnswersAndSuppliesFormattedPrices()
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"relevant\":true,\"answer\":\"Ok.\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, apiKey: "test-server-key");
+
+        await client.AnswerComparisonAsync("Diferencias clave", null, [CreateModel()], CancellationToken.None);
+
+        using var body = JsonDocument.Parse(handler.RequestBody);
+        var messages = body.RootElement.GetProperty("messages");
+        var system = messages[0].GetProperty("content").GetString()!;
+        using var user = JsonDocument.Parse(messages[1].GetProperty("content").GetString()!);
+        var style = user.RootElement.GetProperty("answerStyle").GetString()!;
+        Assert.Contains("starting with '• '", style);
+        Assert.DoesNotContain("without markdown or lists", system);
+        Assert.Contains("line breaks", system);
+        Assert.Contains("copy priceMxn exactly", system);
+        Assert.Equal("$20,000", user.RootElement.GetProperty("models")[0].GetProperty("priceMxn").GetString());
+    }
+
+    [Fact]
+    public async Task ComparisonRejectsUnsolicitedFollowUpQuestions()
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"relevant\":true,\"answer\":\"El modelo 7 encaja mejor. ¿La vas a llevar contigo?\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" }).Build();
+        var client = new DeepSeekRecommendationClient(httpClient, configuration, NullLogger<DeepSeekRecommendationClient>.Instance);
+
+        var answer = await client.AnswerComparisonAsync("¿Cuál es mejor?", "diseño gráfico", [], CancellationToken.None);
+
+        Assert.Null(answer);
+        Assert.Equal(1, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task FirstTurnWithoutKnownUseLeavesThePromptToTheApp()
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"answer\":\"Hola\",\"needs\":null}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" }).Build();
+        var client = new DeepSeekRecommendationClient(httpClient, configuration, NullLogger<DeepSeekRecommendationClient>.Instance);
+
+        var turn = await client.AnswerTurnAsync("hola", null, false, CancellationToken.None);
+
+        Assert.Null(turn);
+        using var body = JsonDocument.Parse(handler.RequestBody);
+        var system = body.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
+        Assert.Contains("Do not generate an answer", system);
+        Assert.Equal(0, body.RootElement.GetProperty("temperature").GetDouble());
+    }
+
+    [Theory]
+    [InlineData(true, "Voy a buscar laptops que se ajusten a tu uso y presupuesto.")]
+    [InlineData(false, "¿Cuál es tu presupuesto máximo en pesos mexicanos?")]
+    public async Task InitialTurnNeverDisplaysProviderFollowUpQuestions(bool hasBudget, string expectedAnswer)
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"answer\":\"¿La vas a llevar contigo o la usarás en tu escritorio?\",\"needs\":\"Apple para diseño gráfico\"}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" }).Build();
+        var client = new DeepSeekRecommendationClient(httpClient, configuration, NullLogger<DeepSeekRecommendationClient>.Instance);
+        var message = hasBudget ? "Necesito una Apple para diseño gráfico con $70,000" : "Necesito una Apple para diseño gráfico";
+
+        var turn = await client.AnswerTurnAsync(message, null, hasBudget, CancellationToken.None);
+
+        Assert.Equal(new AdvisorTurnAnswer(expectedAnswer, "Apple para diseño gráfico"), turn);
+        Assert.Equal(1, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task KnownUseAndBudgetSkipTheChatTurnWithoutCallingTheProvider()
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"answer\":\"¿La usarás en escritorio?\",\"needs\":null}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" }).Build();
+        var client = new DeepSeekRecommendationClient(httpClient, configuration, NullLogger<DeepSeekRecommendationClient>.Instance);
+
+        var result = await client.AnswerTurnAsync("$50,000", "videojuegos", true, CancellationToken.None);
+
+        Assert.Null(result);
+        Assert.Equal(0, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task FirstTurnUsesAiWithoutCatalogCandidatesAndRedactsContacts()
+    {
+        var handler = new CapturingHandler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"content":"{\"needs\":null}"}}]}""");
+        using var httpClient = new HttpClient(handler);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepSeek:ApiKey"] = "test-server-key" }).Build();
+        var client = new DeepSeekRecommendationClient(httpClient, configuration, NullLogger<DeepSeekRecommendationClient>.Instance);
+        var result = await client.AnswerTurnAsync("Hola, ana@example.com", "Excel, +52 55 1234 5678", false, CancellationToken.None);
+        Assert.NotNull(result);
+        Assert.Equal("¿Cuál es tu presupuesto máximo en pesos mexicanos?", result.Answer);
+        Assert.Null(result.Needs);
+        Assert.DoesNotContain("ana@example.com", handler.RequestBody);
+        Assert.DoesNotContain("1234 5678", handler.RequestBody);
+        Assert.DoesNotContain("models", JsonDocument.Parse(handler.RequestBody!).RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+    }
+
+    [Fact]
     public async Task RequestSendsOnlyModelSpecificationsAndNeverSerialNumbers()
     {
         var handler = new CapturingHandler();

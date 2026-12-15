@@ -265,6 +265,9 @@ public sealed class AdvisorCompareIntentTests
             CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LaptopModel>>(models.Where(model => model.Price <= budget).ToArray());
 
+        public Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(models.Select(model => model.Brand.Name).Distinct().ToArray());
+
         public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
             Task.FromResult(models.Select(model => (decimal?)model.Price).Max());
 

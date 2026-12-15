@@ -59,6 +59,27 @@ public sealed class AdvisorCompareTests
     }
 
     [Fact]
+    public async Task AiAnswerShowsComparedModelPricesWithDollarSignAndThousandsCommas()
+    {
+        var models = new[]
+        {
+            CreateModel(1, "Nitro V 16", 46899m, ram: 32, unified: null, storage: 1000, gpu: "RTX 5070", vram: 8, level: "alto"),
+            CreateModel(2, "Aspire 14 AI", 24079m, ram: 32, unified: null, storage: 1000, gpu: "Intel Arc 140V", vram: null, level: "básico")
+        };
+        var ai = new FakeComparisonAiClient(
+            isConfigured: true,
+            answer: "Nitro V 16: precio 46899. Aspire 14 AI por 24079 con 1000 GB y 32 GB.");
+        var controller = CreateController(ai, models);
+
+        var result = await controller.Compare(
+            new AdvisorCompareRequest { ModelIds = [1, 2], Question = "Diferencias clave" },
+            CancellationToken.None);
+
+        var response = AssertOk(result);
+        Assert.Equal("Nitro V 16: precio $46,899. Aspire 14 AI por $24,079 con 1000 GB y 32 GB.", response.Answer);
+    }
+
+    [Fact]
     public async Task WithoutApiKeyUsesLocalRulesAndNeverCallsAi()
     {
         var ai = new FakeComparisonAiClient(isConfigured: false, answer: "no debe usarse");
@@ -391,6 +412,9 @@ public sealed class AdvisorCompareTests
             CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LaptopModel>>(
                 Available.Where(model => model.Price <= budget).OrderBy(model => model.Price).ToArray());
+
+        public Task<IReadOnlyList<string>> GetCatalogBrandNamesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(models.Select(model => model.Brand.Name).Distinct().ToArray());
 
         public Task<decimal?> GetMaximumAvailablePriceAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Available.Select(model => (decimal?)model.Price).Max());
