@@ -27,6 +27,7 @@ import {
   AdminSelect,
 } from "../components/AdminAccess";
 import { ProductImage } from "../../../shared/ui/ProductImage";
+import { missingSpecErrors, requiresVram } from "../utils/modelFormRules";
 
 const positiveInteger = (value: string) =>
   !value.trim() ||
@@ -84,26 +85,6 @@ const emptyValues: ModelFormValues = {
   gpuLevel: "",
   price: "",
 };
-
-// Fields the schema allows to be empty but the form requires: the processor and memory data and the GPU.
-function missingSpecErrors(values: ModelFormValues, isApple: boolean): Record<string, string> {
-  const result: Record<string, string> = {};
-  if (!values.cpuCores.trim()) result.cpuCores = "Indica los núcleos de CPU.";
-  if (!values.cpuThreads.trim()) result.cpuThreads = "Indica los hilos de CPU.";
-  if (isApple) {
-    if (!values.unifiedMemoryGb.trim()) result.unifiedMemoryGb = "Indica la memoria unificada.";
-  } else if (!values.ramGb.trim()) {
-    result.ramGb = "Indica la RAM.";
-  }
-  if (!values.gpu.trim()) result.gpu = "Indica la GPU.";
-  if (requiresVram(values) && !values.gpuVramGb.trim()) result.gpuVramGb = "Indica la VRAM de la GPU.";
-  return result;
-}
-
-// An integrated GPU shares system memory, so only dedicated and hybrid GPUs need their own VRAM.
-function requiresVram(values: ModelFormValues): boolean {
-  return values.gpuType === "dedicada" || values.gpuType === "híbrida";
-}
 
 function optionalNumber(value: string): number | null {
   return value.trim() ? Number(value) : null;
@@ -381,7 +362,7 @@ export function LaptopModelFormScreen() {
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Procesador y memoria</Text>
           <AdminField required label="Núcleos de CPU" keyboardType="number-pad" value={values.cpuCores} onChangeText={(value) => setField("cpuCores", value)} />
           {errors.cpuCores ? <Text style={{ color: colors.danger }}>{errors.cpuCores}</Text> : null}
-          <AdminField required label="Hilos de CPU" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
+          <AdminField label="Hilos de CPU" placeholder="Opcional" keyboardType="number-pad" value={values.cpuThreads} onChangeText={(value) => setField("cpuThreads", value)} />
           {errors.cpuThreads ? <Text style={{ color: colors.danger }}>{errors.cpuThreads}</Text> : null}
           <AdminField label="RAM en GB" required={!isApple} keyboardType="number-pad" value={values.ramGb} onChangeText={(value) => setField("ramGb", value)} />
           {errors.ramGb ? <Text style={{ color: colors.danger }}>{errors.ramGb}</Text> : null}
