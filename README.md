@@ -30,8 +30,7 @@ flowchart LR
 | `mobile/` | App React Native (Expo, Expo Router, TypeScript, Zustand, React Hook Form y Zod). |
 | `api/` | API ASP.NET Core (.NET 11) con Entity Framework Core; módulos `Inventory`, `Advisor` y `Users`, cada uno con Controllers, Services y Repositories. |
 | `database/` | Esquema inicial (`schema.sql`) y migraciones incrementales. |
-| `tests/` | Pruebas de la API (xUnit). Las de la app están en `mobile/tests/`. |
-| `odd/` | Notas de las tareas del desarrollo. |
+| `mobile/tests/` | Pruebas de la app. |
 
 ## Ejecución local
 
@@ -61,17 +60,11 @@ Abre la app con Expo Go o con una compilación de desarrollo. La clave de servid
 ## Pruebas
 
 ```sh
-dotnet test CaelestiaPOS.sln                       # API
-cd mobile && node --test tests/*.test.mjs          # app
-cd mobile && npm run typecheck && npm run lint
+cd mobile
+node --test tests/*.test.mjs
+npm run typecheck && npm run lint
 ```
-
-Las pruebas de integración con PostgreSQL (venta concurrente y rendimiento) se activan con `CAELESTIA_RUN_POSTGRES_TESTS=1` y requieren Docker.
 
 ## Despliegue
 
 La API se empaqueta con `api/Dockerfile`, se publica en Azure Container Registry y se ejecuta en Azure Container Apps. La app se distribuye como APK interna y con Expo Go; los cambios de JavaScript se publican con EAS Update en la rama `preview` (`mobile/eas.json`).
-
-## Documentación
-
-El avance por requerimiento está en [`CHECKLIST.md`](CHECKLIST.md).
