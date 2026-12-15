@@ -752,7 +752,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   rowMonogramBox: { backgroundColor: "transparent" },
   rowImageBox: { overflow: "hidden", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   rowImageLarge: { width: 84, height: 104, borderRadius: 12 },
-  rowImage: { width: "100%", height: "100%" },
   statsBox: {
     flexDirection: "row",
     paddingVertical: spacing.sm,
@@ -863,16 +862,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.blueBackground,
   },
   progressBar: { width: 120, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  primaryButton: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-  },
   disabledButton: { opacity: 0.55 },
   primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {

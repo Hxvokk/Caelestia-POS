@@ -4,11 +4,16 @@ import { spacing } from "../config/theme";
 import { useThemedStyles, type ColorTokens } from "../config/ThemeProvider";
 
 /** Logo + wordmark. `textColor` and `accentColor` let screens without the navy header (like the login) set their own colors. */
-export function CaelestiaBrand({ textColor, accentColor }: { textColor?: string; accentColor?: string } = {}) {
+export function CaelestiaBrand({
+  textColor,
+  accentColor,
+  scale = 1,
+  inline = false,
+}: { textColor?: string; accentColor?: string; scale?: number; inline?: boolean } = {}) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View accessibilityLabel="Caelestia POS" accessible style={styles.brandLockup}>
-      <Svg height={38} viewBox="0 0 48 40" width={46}>
+    <View accessibilityLabel="Caelestia POS" accessible style={[styles.brandLockup, inline && styles.inline]}>
+      <Svg height={38 * scale} viewBox="0 0 48 40" width={46 * scale}>
         <Defs>
           <LinearGradient id="caelestiaC" x1="0" x2="1" y1="0" y2="1">
             <Stop offset="0" stopColor="#8FD8FF" />
@@ -45,7 +50,7 @@ export function CaelestiaBrand({ textColor, accentColor }: { textColor?: string;
           />
         </G>
       </Svg>
-      <Text numberOfLines={1} style={[styles.brand, textColor ? { color: textColor } : null]}>
+      <Text numberOfLines={1} style={[styles.brand, scale !== 1 && { fontSize: 19 * scale }, textColor ? { color: textColor } : null]}>
         Caelestia <Text style={[styles.brandAccent, accentColor ? { color: accentColor } : null]}>POS</Text>
       </Text>
     </View>
@@ -61,6 +66,7 @@ const createStyles = (colors: ColorTokens) =>
       alignItems: "center",
       gap: spacing.sm,
     },
+    inline: { flex: 0, flexShrink: 1 },
     brand: { flexShrink: 1, color: colors.headerText, fontSize: 19, fontWeight: "800" },
     brandAccent: { color: colors.accent },
   });

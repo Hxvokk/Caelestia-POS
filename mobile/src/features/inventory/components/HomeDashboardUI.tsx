@@ -6,6 +6,7 @@ import {
   Text,
   View,
   type ViewStyle,
+  useWindowDimensions,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
@@ -51,16 +52,19 @@ export function BrandHeader({
 export function HomeFrame({
   children,
   promoState = "normal",
+  scrollEnabled = true,
 }: {
   children: ReactNode;
+  scrollEnabled?: boolean;
   promoState?: "normal" | "loading" | "hidden";
 }) {
   const styles = useThemedStyles(createStyles);
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
-      <BrandHeader soft={false} subtitle="Gestiona tu punto de venta" title="Inicio" variant="planet" />
+      <BrandHeader action={null} soft={false} subtitle="Gestiona tu punto de venta" title="Inicio" variant="planet" />
       <ScrollView
         contentContainerStyle={styles.content}
+        scrollEnabled={scrollEnabled}
         showsVerticalScrollIndicator={false}
       >
         {promoState === "normal" ? <PromoBanner /> : null}
@@ -73,23 +77,24 @@ export function HomeFrame({
 
 export function PromoBanner() {
   const colors = useColors();
+  const gradients = useGradients();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.promo}>
-      <View pointerEvents="none" style={styles.promoArtwork}>
-        <View style={styles.promoOrb} />
-        <View style={styles.promoFacet} />
+      <GradientBackground colors={gradients.featuredCard} horizontal={false} />
+      <View pointerEvents="none" style={styles.heroArtwork}>
+        <Svg height="100%" preserveAspectRatio="none" viewBox="0 0 300 140" width="100%">
+          <Path d="M120 150C190 70 250 40 310 10" fill="none" opacity={0.3} stroke={colors.headerArc} strokeWidth={1} />
+          <Path d="M170 150C230 90 270 70 310 50" fill="none" opacity={0.2} stroke={colors.headerArc} strokeWidth={1.4} />
+        </Svg>
       </View>
       <View style={styles.promoCopy}>
         <Text style={styles.promoTitle}>Consulta y vende laptops fácilmente</Text>
-        <Text style={styles.promoDescription}>
-          Catálogo, carrito y ventas en un solo lugar.
-        </Text>
+        <Text style={styles.promoDescription}>Catálogo, carrito y ventas en un solo lugar.</Text>
       </View>
       <View style={styles.laptopIllustration}>
         <View style={styles.laptopHalo} />
-        <Ionicons name="laptop-outline" size={72} color={colors.accent} />
-        <View style={styles.laptopGlow} />
+        <Ionicons name="laptop-outline" size={52} color={colors.accentText} />
       </View>
     </View>
   );
@@ -126,6 +131,7 @@ export function HomeHeroMetric({
   onPress?: () => void;
 }) {
   const colors = useColors();
+  const compactWidth = useWindowDimensions().width < 600;
   const gradients = useGradients();
   const styles = useThemedStyles(createStyles);
   const body = (
@@ -147,12 +153,12 @@ export function HomeHeroMetric({
       <Text style={styles.heroDescription}>{description}</Text>
     </>
   );
-  if (!onPress) return <View style={styles.heroCard}>{body}</View>;
+  if (!onPress) return <View style={[styles.heroCard, compactWidth && styles.heroPhone]}>{body}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.heroCard, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.heroCard, compactWidth && styles.heroPhone, pressed && styles.pressed]}
     >
       {body}
     </Pressable>
@@ -175,6 +181,7 @@ export function HomeCompactMetric({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const compactWidth = useWindowDimensions().width < 600;
   const iconColor = tone === "success" ? colors.success : colors.primary;
   const body = (
     <>
@@ -185,12 +192,12 @@ export function HomeCompactMetric({
       <Text style={styles.compactLabel}>{label}</Text>
     </>
   );
-  if (!onPress) return <View style={styles.compactCard}>{body}</View>;
+  if (!onPress) return <View style={[styles.compactCard, compactWidth && styles.compactPhone]}>{body}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.compactCard, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.compactCard, compactWidth && styles.compactPhone, pressed && styles.pressed]}
     >
       {body}
     </Pressable>
@@ -336,74 +343,31 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   },
   promo: {
     position: "relative",
-    minHeight: 148,
+    minHeight: 120,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     overflow: "hidden",
-    padding: spacing.md,
-    borderRadius: 18,
-    backgroundColor: colors.indigo,
+    padding: spacing.lg,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  promoArtwork: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    overflow: "hidden",
-    borderRadius: 18,
-  },
-  promoOrb: {
-    position: "absolute",
-    right: -72,
-    bottom: -138,
-    width: 240,
-    height: 230,
-    borderRadius: 130,
-    backgroundColor: colors.primary,
-    opacity: 0.45,
-  },
-  promoFacet: {
-    position: "absolute",
-    top: -102,
-    right: 82,
-    width: 96,
-    height: 260,
-    borderRadius: 80,
-    backgroundColor: colors.indigoLight,
-    opacity: 0.7,
-    transform: [{ rotate: "34deg" }],
-  },
-  promoCopy: { flex: 1, gap: spacing.sm },
-  promoTitle: { color: colors.onPrimary, fontSize: 19, fontWeight: "800", lineHeight: 24 },
-  promoDescription: { color: "#E5E9FF", fontSize: 13, lineHeight: 18 },
-  laptopIllustration: {
-    position: "relative",
-    width: 86,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1,
-  },
+  promoCopy: { flex: 1, gap: spacing.xs },
+  promoTitle: { color: colors.text, fontSize: 19, fontWeight: "800", lineHeight: 24 },
+  promoDescription: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  laptopIllustration: { width: 76, height: 76, alignItems: "center", justifyContent: "center" },
   laptopHalo: {
     position: "absolute",
-    width: 82,
-    height: 82,
-    borderRadius: 45,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     backgroundColor: colors.accent,
     opacity: 0.12,
   },
-  laptopGlow: {
-    position: "absolute",
-    right: 0,
-    bottom: 4,
-    width: 62,
-    height: 12,
-    borderRadius: 20,
-    backgroundColor: colors.primary,
-    opacity: 0.42,
-  },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  heroPhone: { paddingVertical: spacing.sm },
   heroCard: {
     gap: spacing.xs,
     overflow: "hidden",
@@ -419,6 +383,7 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   heroTitle: { color: colors.muted, fontSize: 15, fontWeight: "700" },
   heroValue: { color: colors.text, fontSize: 36, fontWeight: "800", marginTop: spacing.xs },
   heroDescription: { color: colors.muted, fontSize: 13 },
+  compactPhone: { paddingVertical: spacing.xs },
   compactCard: {
     flex: 1,
     alignItems: "center",
@@ -503,7 +468,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.primary,
   },
-  retryText: { color: colors.onPrimary, fontSize: 15, fontWeight: "800" },
   skeletonContent: { gap: spacing.md },
   promoSkeleton: {
     minHeight: 148,

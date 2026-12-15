@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -23,8 +23,7 @@ const FADE_HEIGHT = 36;
 
 /**
  * Shared screen header: the Caelestia logo with the profile button, then the page title (with the back
- * button when there is one). The background is a decorative WebP anchored to the right and never cropped
- * or stretched; the bottom edge fades into the screen background so there is no visible seam.
+ * button when there is one). The background is a decorative WebP cropped to fill the header and anchored to the right; the bottom edge fades into the screen background so there is no visible seam.
  * `action` replaces the profile button (null hides it).
  */
 export function CelestialHeader({
@@ -42,6 +41,7 @@ export function CelestialHeader({
   onBack?: () => void;
   action?: ReactNode;
 }) {
+  const { width } = useWindowDimensions();
   const colors = useColors();
   const { scheme } = useThemePreference();
   const styles = useThemedStyles(createStyles);
@@ -57,7 +57,7 @@ export function CelestialHeader({
         <Image
           cachePolicy="memory-disk"
           contentFit="cover"
-          contentPosition="right top"
+          contentPosition={variant === "planet" && width >= 600 ? "right" : "right top"}
           source={IMAGES[variant][scheme]}
           style={StyleSheet.absoluteFill}
         />

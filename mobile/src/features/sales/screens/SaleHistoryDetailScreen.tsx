@@ -11,6 +11,7 @@ import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/co
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
+import { paymentColors, paymentIcon } from "../utils/paymentVisual";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 
 function formatDate(date: string): string {
@@ -87,8 +88,10 @@ export function SaleHistoryDetailScreen() {
             </View>
             <DetailRow icon="calendar-outline" label="Fecha" value={formatDate(sale.date)} />
             <DetailRow
-              icon="card-outline"
+              icon={paymentIcon(sale.paymentMethod)}
               label="Método de pago"
+              tint={paymentColors(sale.paymentMethod, colors).color}
+              tintBackground={paymentColors(sale.paymentMethod, colors).background}
               value={paymentMethodLabel(sale.paymentMethod)}
               chip
             />
@@ -97,6 +100,7 @@ export function SaleHistoryDetailScreen() {
               <DetailRow
                 icon="cash-outline"
                 label="Efectivo recibido"
+                tint={colors.success}
                 value={formatPrice(sale.amountReceived)}
               />
             ) : null}
@@ -168,21 +172,25 @@ function DetailRow({
   label,
   value,
   chip = false,
+  tint,
+  tintBackground,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
   value: string;
   chip?: boolean;
+  tint?: string;
+  tintBackground?: string;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.detailRow}>
-      <Ionicons name={icon} size={20} color={colors.primary} />
+      <Ionicons name={icon} size={20} color={tint ?? colors.primary} />
       <Text style={styles.detailLabel}>{label}</Text>
       {chip ? (
-        <View style={styles.valueChip}>
-          <Text style={styles.valueChipText}>{value}</Text>
+        <View style={[styles.valueChip, tintBackground ? { backgroundColor: tintBackground } : null]}>
+          <Text style={[styles.valueChipText, tint ? { color: tint } : null]}>{value}</Text>
         </View>
       ) : (
         <Text style={styles.detailValue}>{value}</Text>
@@ -259,7 +267,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.surface,
     overflow: "hidden",
   },
-  fill: { width: "100%", height: "100%" },
   itemInfo: { flex: 1, minWidth: 0, gap: 2 },
   itemBrand: { color: colors.muted, fontSize: 11, fontWeight: "700" },
   itemName: { color: colors.text, fontSize: 14, fontWeight: "800" },

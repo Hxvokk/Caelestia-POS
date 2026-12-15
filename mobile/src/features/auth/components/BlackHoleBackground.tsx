@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { ComponentType } from "react";
 import { AccretionEffects } from "./AccretionEffects";
 import { useColors, useThemePreference } from "../../../shared/config/ThemeProvider";
+import { heroArtLayout, type HeroFrame } from "../utils/heroLayout";
 
 const DARK_IMAGE = require("../../../../assets/login/fondo_oscuro.webp");
 const LIGHT_IMAGE = require("../../../../assets/login/fondo_claro.webp");
@@ -25,11 +26,10 @@ try {
 const HOLE = { x: 0.61, y: 0.34 };
 
 /**
- * Decorative login background: the approved black hole illustration anchored to the top right,
+ * Decorative login hero: the approved black hole illustration centered in the given frame,
  * faded into the theme background. It ignores touches and is hidden from accessibility.
  */
-export function BlackHoleBackground() {
-  const { width, height } = useWindowDimensions();
+export function BlackHoleBackground({ frame }: { frame: HeroFrame }) {
   const { scheme } = useThemePreference();
   const colors = useColors();
   const [darkOpacity] = useState(() => new Animated.Value(scheme === "dark" ? 1 : 0));
@@ -43,13 +43,12 @@ export function BlackHoleBackground() {
     }).start();
   }, [scheme, darkOpacity]);
 
-  // Proportional scaling (never stretched). The hole sits near the top right, like the approved mockup,
-  // so the disk does not run behind the title and description on narrow screens.
-  const size = Math.min(Math.max(width * 0.95, 380), 700);
-  const left = width * 0.74 - HOLE.x * size;
-  const holeY = Math.min(Math.max(height * 0.14, 90), 170);
-  const top = holeY - HOLE.y * size;
-  const containerHeight = Math.min(size * 0.82, height * 0.55);
+  // The art is centered in the free space above the form and hides when that space is too small.
+  const art = heroArtLayout(frame, HOLE);
+  if (!art.visible) return null;
+  const { size, left, top } = art;
+  const containerHeight = frame.height;
+  const canvasWidth = frame.width;
   const edge = size * 0.2;
 
   const fade = (id: string, vertical: boolean, reverse: boolean) => (
@@ -83,7 +82,12 @@ export function BlackHoleBackground() {
       ) : (
         <AccretionEffects left={left} size={size} top={top} />
       )}
-      <Svg height={containerHeight} style={StyleSheet.absoluteFill} width={width}>
+      {/* The overlay is 2 dp taller than the hero so the strip below always reaches the last pixel row. */}
+      <Svg
+        height={containerHeight + 2}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: containerHeight + 2 }}
+        width={canvasWidth}
+      >
         <Defs>
           {fade("fadeBottom", true, true)}
           {fade("fadeLeft", false, false)}
@@ -91,7 +95,9 @@ export function BlackHoleBackground() {
         </Defs>
         <Rect fill="url(#fadeLeft)" height={containerHeight} width={edge} x={left} y={0} />
         <Rect fill="url(#fadeRight)" height={containerHeight} width={edge} x={left + size - edge} y={0} />
-        <Rect fill="url(#fadeBottom)" height={containerHeight * 0.5} width={width} x={0} y={containerHeight * 0.5} />
+        <Rect fill="url(#fadeBottom)" height={containerHeight * 0.5} width={canvasWidth} x={0} y={containerHeight * 0.5} />
+        {/* Solid strip over the last rows: the gradient alone leaves a 1 px line when the height is fractional. */}
+        <Rect fill={colors.background} height={3} width={canvasWidth} x={0} y={containerHeight - 1} />
       </Svg>
     </View>
   );

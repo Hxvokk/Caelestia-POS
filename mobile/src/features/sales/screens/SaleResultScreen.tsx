@@ -63,7 +63,7 @@ export function SaleResultScreen() {
               {!isRejected && saleId && hasTotal ? <View style={styles.divider} /> : null}
               {hasTotal ? (
                 <View style={styles.infoRow}>
-                  <Ionicons name="cash-outline" size={30} color={colors.primary} />
+                  <Ionicons name="cash-outline" size={30} color={colors.success} />
                   <View style={styles.infoCopy}>
                     <Text style={styles.infoLabel}>Total</Text>
                     <Text adjustsFontSizeToFit numberOfLines={1} style={styles.infoTotal}>
@@ -143,7 +143,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopRightRadius: 24,
     backgroundColor: colors.screenBackground,
   },
-  fill: { width: "100%", height: "100%" },
   content: {
     alignItems: "stretch",
     gap: spacing.md,
@@ -226,16 +225,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
-  primaryButton: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {
     minHeight: 52,
     flexDirection: "row",

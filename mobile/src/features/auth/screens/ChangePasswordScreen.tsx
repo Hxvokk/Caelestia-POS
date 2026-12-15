@@ -288,16 +288,4 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
-  submit: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-  },
-  submitDisabled: { opacity: 0.45 },
-  submitText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
-  pressed: { opacity: 0.75 },
 });

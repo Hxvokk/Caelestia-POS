@@ -21,7 +21,9 @@ import { AdminChoiceChips } from "../../inventory/components/AdminListFilters";
 import { BrandHeader, HomeErrorState } from "../../inventory/components/HomeDashboardUI";
 import { formatPrice } from "../utils/formatPrice";
 import { paymentMethodLabel } from "../utils/paymentLabel";
+import { paymentColors, paymentIcon } from "../utils/paymentVisual";
 import { SearchField } from "../../../shared/ui/SearchField";
+import { SortButton } from "../../../shared/ui/SortButton";
 
 type SortOrder = "recientes" | "antiguas";
 type DateRange = "todas" | "hoy" | "7dias" | "mes";
@@ -176,14 +178,11 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   style={styles.searchGrow}
                   value={search}
                 />
-                <Pressable
-                  accessibilityLabel={sortOrder === "recientes" ? "Orden: más recientes primero" : "Orden: más antiguas primero"}
-                  accessibilityRole="button"
+                <SortButton
+                  icon={sortOrder === "recientes" ? "arrow-down" : "arrow-up"}
+                  label={sortOrder === "recientes" ? "Orden: más recientes primero" : "Orden: más antiguas primero"}
                   onPress={() => setSortOrder((current) => (current === "recientes" ? "antiguas" : "recientes"))}
-                  style={styles.filterButton}
-                >
-                  <Ionicons name={sortOrder === "recientes" ? "arrow-down" : "arrow-up"} size={22} color={colors.primary} />
-                </Pressable>
+                />
                 {sellers.length > 1 ? (
                   <Pressable
                     accessibilityLabel="Filtrar por vendedor"
@@ -236,7 +235,9 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
             </>
           ) : null}
           {showList
-            ? visibleSales.map((sale) => (
+            ? visibleSales.map((sale) => {
+                const visual = paymentColors(sale.paymentMethod, colors);
+                return (
                 <Pressable
                   key={sale.id}
                   accessibilityRole="button"
@@ -245,14 +246,14 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   }
                   style={({ pressed }) => [styles.saleCard, pressed && styles.pressed]}
                 >
-                  <View style={styles.saleIcon}>
-                    <Ionicons name={sale.paymentMethod === "efectivo" ? "cash-outline" : "card-outline"} size={26} color={colors.primary} />
+                  <View style={[styles.saleIcon, { backgroundColor: visual.background }]}>
+                    <Ionicons name={paymentIcon(sale.paymentMethod)} size={26} color={visual.color} />
                   </View>
                   <View style={styles.saleInfo}>
                     <View style={styles.saleHeading}>
                       <Text style={styles.saleNumber}>Venta #{sale.id}</Text>
-                      <View style={styles.methodChip}>
-                        <Text numberOfLines={1} style={styles.methodText}>
+                      <View style={[styles.methodChip, { backgroundColor: visual.background }]}>
+                        <Text numberOfLines={1} style={[styles.methodText, { color: visual.color }]}>
                           {paymentMethodLabel(sale.paymentMethod)}
                         </Text>
                       </View>
@@ -274,7 +275,8 @@ export function SalesHistoryScreen({ showBack = true }: { showBack?: boolean } =
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={colors.muted} />
                 </Pressable>
-              ))
+                );
+              })
             : renderState()}
         </ScrollView>
       </View>

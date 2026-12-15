@@ -1,10 +1,11 @@
 import { Tabs } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "../../../shared/config/ThemeProvider";
+import { useColors, useThemePreference } from "../../../shared/config/ThemeProvider";
 
 export default function MainTabsLayout() {
   const colors = useColors();
+  const { scheme } = useThemePreference();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 8);
 
@@ -18,9 +19,11 @@ export default function MainTabsLayout() {
           fontSize: 11,
           fontWeight: "600",
         },
-        // Capsule behind the active item (icon + label), like the approved references.
-        tabBarActiveBackgroundColor: colors.blueBackground,
-        tabBarItemStyle: { marginHorizontal: 4, marginVertical: 4, borderRadius: 16 },
+        // Like the approved references: in the light theme a soft capsule sits behind the active item; in the
+        // dark theme there is no background and only its icon and label are painted blue.
+        tabBarActiveBackgroundColor: scheme === "light" ? colors.blueBackground : "transparent",
+        // The active background is painted by an inner square view; clipping the rounded outer item makes it a capsule.
+        tabBarItemStyle: { marginHorizontal: 4, marginVertical: 4, borderRadius: 16, overflow: "hidden" },
         tabBarStyle: {
           height: 68 + insets.bottom,
           backgroundColor: colors.tabBar,
@@ -76,6 +79,9 @@ export default function MainTabsLayout() {
         name="advisor"
         options={{
           title: "Asesor",
+          tabBarHideOnKeyboard: true,
+          // Reserve tab-bar space as soon as it returns, rather than sliding over the composer.
+          tabBarVisibilityAnimationConfig: { show: { animation: "timing", config: { duration: 0 } } },
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? "sparkles" : "sparkles-outline"}

@@ -21,6 +21,7 @@ import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
 import { useCartStore } from "../store/cartStore";
 import { useLastSaleStore } from "../store/lastSaleStore";
 import { formatPrice } from "../utils/formatPrice";
+import { paymentColors } from "../utils/paymentVisual";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
 
@@ -226,7 +227,7 @@ export function CheckoutScreen() {
             <Ionicons
               name={selectedMethod?.icon ?? "wallet-outline"}
               size={24}
-              color={selectedMethod ? colors.primary : colors.muted}
+              color={selectedMethod ? paymentColors(selectedMethod.value, colors).color : colors.muted}
             />
             <Text style={[styles.comboText, !selectedMethod && styles.comboPlaceholder]}>
               {selectedMethod?.label ?? "Selecciona un método de pago"}
@@ -253,7 +254,7 @@ export function CheckoutScreen() {
                     }}
                     style={[styles.comboOption, selected && styles.comboOptionSelected]}
                   >
-                    <Ionicons name={method.icon} size={24} color={colors.primary} />
+                    <Ionicons name={method.icon} size={24} color={paymentColors(method.value, colors).color} />
                     <View style={styles.choiceCopy}>
                       <Text style={styles.choiceText}>{method.label}</Text>
                       {method.description ? (
@@ -402,7 +403,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  fill: { width: "100%", height: "100%" },
   summarySection: { flexGrow: 1, flexShrink: 1, minHeight: 130, gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.sm },
   summaryScroll: { flex: 1 },
   summaryList: { gap: spacing.sm },
@@ -523,16 +523,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
     backgroundColor: colors.surface,
   },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18 },
-  primaryButton: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "800" },
   secondaryButton: {
     minHeight: 52,
     flexDirection: "row",

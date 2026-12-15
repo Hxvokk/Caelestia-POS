@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import { getDashboardMetrics } from "../../../shared/api/inventoryApi";
@@ -57,6 +57,7 @@ function MetricCard({
 
 export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
   const styles = useThemedStyles(createStyles);
+  const { width } = useWindowDimensions();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,7 +83,7 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
   if (asHome) {
     return (
       <AdminGuard>
-        <HomeFrame promoState="hidden">
+        <HomeFrame promoState="hidden" scrollEnabled={false}>
           {metrics ? (
             <>
               <SurfaceCard style={styles.summaryCard}>
@@ -123,7 +124,7 @@ export function DashboardScreen({ asHome = false }: { asHome?: boolean } = {}) {
                 title="Administración"
                 description="Gestiona marcas, modelos, unidades y vendedores"
                 onPress={() => router.push("/admin")}
-                style={styles.adminAction}
+                style={width < 600 ? undefined : styles.adminAction}
               />
             </>
           ) : isLoading ? (

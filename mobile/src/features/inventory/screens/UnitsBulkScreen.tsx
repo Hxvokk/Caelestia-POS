@@ -338,36 +338,9 @@ export function UnitsBulkScreen() {
 }
 
 const createStyles = (colors: ColorTokens) => StyleSheet.create({
-  fill: { width: "100%", height: "100%" },
-  searchBox: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chipRow: { alignItems: "center", gap: spacing.sm, paddingVertical: 2 },
   chipRowCompact: { alignItems: "center", gap: 6, paddingVertical: 2 },
-  chip: {
-    minHeight: 36,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipCompact: { minHeight: 34, paddingHorizontal: 10 },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  chipTextCompact: { fontSize: 12 },
-  chipTextSelected: { color: colors.onPrimary },
   error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
   empty: { color: colors.muted, fontSize: 14, textAlign: "center", paddingVertical: spacing.lg },
   card: {
@@ -403,7 +376,6 @@ const createStyles = (colors: ColorTokens) => StyleSheet.create({
   brandBadgeText: { color: colors.accentText, fontSize: 11, fontWeight: "800" },
   specList: { gap: 5, marginTop: spacing.xs },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   statsBox: {
     flexDirection: "row",
     alignItems: "center",
