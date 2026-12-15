@@ -62,3 +62,10 @@ export async function compareLaptops(
   );
   return response.data;
 }
+
+export async function getAdvisorTurn(message: string, needs: string | null, hasBudget: boolean) {
+  const response = await apiClient.post<{ answer: string; needs: string | null } | null>(
+    "/api/advisor/turn", { message, needs, hasBudget },
+  );
+  return response.status === 204 ? null : response.data;
+}

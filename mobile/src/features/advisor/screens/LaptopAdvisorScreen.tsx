@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getApiErrorMessage } from "../../../shared/api/client";
 import {
   compareLaptops,
+  getAdvisorTurn,
   getLaptopRecommendations,
   type RecommendedLaptop,
 } from "../../../shared/api/advisorApi";
@@ -13,14 +14,15 @@ import { getLaptopModels, getLaptopUnits } from "../../../shared/api/inventoryAp
 import { spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { BrandHeader } from "../../inventory/components/HomeDashboardUI";
-import { formatPrice } from "../../sales/utils/formatPrice";
 import { AIOrb, type OrbState } from "../components/AIOrb";
 import { ChatBubble } from "../components/ChatBubble";
 import { ChatComposer } from "../components/ChatComposer";
 import { ComparisonTable } from "../components/ComparisonTable";
 import { RecommendationCard } from "../components/RecommendationCard";
-import { hasUseDescription, mentionedBrands, parseBudget } from "../utils/advisorText";
+import { formatAdvisorPrice, hasInitialLaptopUse, hasUseDescription, parseBudget } from "../utils/advisorText";
 import { PrimaryButton } from "../../../shared/ui/PrimaryButton";
+
+import { budgetChoices } from "../utils/budgetChoices";
 
 const DEFAULT_BUDGET_CAP = 100000;
 const NEEDS_LIMIT = 1000;
@@ -36,7 +38,7 @@ const GREETING =
   "¡Hola! Soy Caelestia. Cuéntame qué tipo de laptop necesitas y cuál es tu presupuesto, y te ayudaré a encontrar la mejor opción.";
 
 type Message =
-  | { id: string; kind: "text"; role: "assistant" | "user"; text: string; source?: "ai" | "rules" }
+  | { id: string; kind: "text"; role: "assistant" | "user"; text: string; source?: "ai" | "rules"; asksBudget?: boolean }
   | { id: string; kind: "recommendations"; models: RecommendedLaptop[]; note: string | null }
   | { id: string; kind: "error"; text: string; budget: number; needs: string };
 
@@ -57,6 +59,18 @@ const greeting = (): Message => ({ id: "greeting", kind: "text", role: "assistan
 export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } = {}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const { width } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const wide = width >= 600;
+  const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
+  const atEnd = useRef(true);
+  // The newest recommendations are anchored by their top so the assistant's intro stays readable above the cards.
+  const focusId = useRef<string | null>(null);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [messages, setMessages] = useState<Message[]>([greeting()]);
   const [input, setInput] = useState("");
@@ -65,7 +79,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const [lastNeeds, setLastNeeds] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [budgetCap, setBudgetCap] = useState(DEFAULT_BUDGET_CAP);
-  const [brandNames, setBrandNames] = useState<string[]>([]);
   const [modelImages, setModelImages] = useState<Map<number, string>>(new Map());
 
   // The budget is capped at the price of the most expensive laptop that has stock.
@@ -75,7 +88,6 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
       .then(([models, units]) => {
         if (!active) return;
         setModelImages(new Map(models.flatMap((model) => (model.imageUrl ? [[model.id, model.imageUrl] as const] : []))));
-        setBrandNames([...new Set(models.map((model) => model.brandName))]);
         const stocked = new Set(units.map((unit) => unit.modelId));
         const prices = models.filter((model) => stocked.has(model.id)).map((model) => model.price);
         if (prices.length > 0) setBudgetCap(Math.ceil(Math.max(...prices)));
@@ -104,11 +116,20 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
         : "idle";
   const isWelcome = messages.length === 1;
 
-  const append = (message: NewMessage) =>
-    setMessages((current) => [...current, { ...message, id: newId() } as Message]);
+  const append = (message: NewMessage) => {
+    const id = newId();
+    if (message.kind === "recommendations") {
+      focusId.current = id;
+      atEnd.current = false;
+    }
+    setMessages((current) => [...current, { ...message, id } as Message]);
+  };
   const say = (text: string, source?: "ai" | "rules") => append({ kind: "text", role: "assistant", text, source });
 
+  const askBudget = (text: string) => append({ kind: "text", role: "assistant", text, asksBudget: true });
+
   const resetChat = () => {
+    atEnd.current = true;
     setMessages([greeting()]);
     setInput("");
     setDraft({ needs: "", budget: null });
@@ -132,18 +153,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
       setDraft({ needs: "", budget: null });
       const models = result.recommendations;
       if (models.length === 0) {
-        say(result.message || "No encontré laptops disponibles para esa solicitud. Prueba con otro presupuesto.");
+        setDraft({ needs, budget: null });
+        askBudget(result.message || "No encontré laptops disponibles para esa solicitud. Prueba con otro presupuesto.");
         return;
       }
-      const missingBrands = mentionedBrands(needs, brandNames).filter(
-        (brand) => !models.some((model) => model.brandName.toLowerCase() === brand.toLowerCase()),
-      );
-      const brandNote =
-        missingBrands.length > 0
-          ? `No encontré modelos ${missingBrands.join(", ")} disponibles dentro de ${formatPrice(budget)}; te muestro las mejores opciones disponibles.`
-          : null;
-      const note = [result.message, brandNote].filter(Boolean).join(" ") || null;
-      append({ kind: "recommendations", models, note });
+      append({ kind: "recommendations", models, note: result.message || null });
     } catch (error) {
       append({ kind: "error", text: getApiErrorMessage(error), budget, needs });
     } finally {
@@ -171,6 +185,7 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
   const send = async (raw: string) => {
     const text = raw.trim();
     if (!text || busy) return;
+    atEnd.current = true;
     append({ kind: "text", role: "user", text });
     setInput("");
 
@@ -181,27 +196,63 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
       await askAboutModels(text);
       return;
     }
+    if (recommended.length === 0) {
+      const budget = reading.ambiguous ? null : reading.amount ?? draft.budget;
+      const validBudget = budget !== null && budget <= budgetCap;
+      setBusy("asking");
+      let turn: Awaited<ReturnType<typeof getAdvisorTurn>> = null;
+      try {
+        turn = await getAdvisorTurn(text, (draft.needs || lastNeeds).slice(0, NEEDS_LIMIT) || null, validBudget);
+      } catch {
+        // The catalog flow remains usable when the AI service is unavailable.
+      } finally {
+        setBusy(null);
+      }
+      if (turn) {
+        const newNeeds = turn.needs || (hasInitialLaptopUse(text) ? text : null);
+        const needs = [draft.needs || lastNeeds, newNeeds].filter(Boolean).join(" ").slice(0, NEEDS_LIMIT);
+        setDraft({ needs, budget: validBudget ? budget : null });
+        if (needs && !validBudget) {
+          if (reading.ambiguous) {
+            say(turn.answer, "ai");
+            askBudget("Veo varias cifras en tu mensaje. Indica un solo presupuesto máximo en pesos.");
+          } else if (budget !== null && budget > budgetCap) {
+            say(turn.answer, "ai");
+            askBudget(`Por ahora puedo recomendar modelos de hasta ${formatAdvisorPrice(budgetCap)}. Elige otro monto.`);
+          } else {
+            append({ kind: "text", role: "assistant", text: turn.answer, source: "ai", asksBudget: true });
+          }
+        } else {
+          say(turn.answer, "ai");
+        }
+        if (needs && validBudget) await runRecommendation(budget, needs);
+        return;
+      }
+    }
+
+    const describesUse = draft.needs || lastNeeds ? hasUseDescription(text) : hasInitialLaptopUse(text);
+    const needs = describesUse ? [draft.needs, text].filter(Boolean).join(" ") : draft.needs;
+    const needsToUse = needs || lastNeeds;
+    if (!needsToUse) {
+      setDraft({ needs: "", budget: reading.amount ?? draft.budget });
+      say("Puedo ayudarte a elegir una laptop. ¿Para qué la usarás? Por ejemplo: oficina, programación, videojuegos o diseño.");
+      return;
+    }
     if (reading.ambiguous) {
-      say("Veo varias cifras en tu mensaje. ¿Cuál es tu presupuesto máximo en pesos? Por ejemplo: 25,000.");
+      setDraft({ needs: needsToUse, budget: null });
+      askBudget("Veo varias cifras en tu mensaje. ¿Cuál es tu presupuesto máximo en pesos? Por ejemplo: 25,000.");
       return;
     }
 
     const budget = reading.amount ?? draft.budget;
-    const needs = hasUseDescription(text) ? [draft.needs, text].filter(Boolean).join(" ") : draft.needs;
     if (budget === null) {
-      setDraft({ needs, budget: null });
-      say("¿Cuánto presupuesto tienes contemplado? Escríbelo en pesos, por ejemplo 25,000.");
+      setDraft({ needs: needsToUse, budget: null });
+      askBudget("¿Cuánto presupuesto tienes contemplado? Escríbelo en pesos, por ejemplo 25,000.");
       return;
     }
     if (budget > budgetCap) {
       setDraft({ needs, budget: null });
-      say(`Por ahora puedo recomendar modelos de hasta ${formatPrice(budgetCap)}. ¿Con qué presupuesto quieres que busque?`);
-      return;
-    }
-    const needsToUse = needs || lastNeeds;
-    if (!needsToUse) {
-      setDraft({ needs: "", budget });
-      say("¿Para qué usarás la laptop? Por ejemplo: oficina, programación, videojuegos o diseño.");
+      askBudget(`Por ahora puedo recomendar modelos de hasta ${formatAdvisorPrice(budgetCap)}. ¿Con qué presupuesto quieres que busque?`);
       return;
     }
     await runRecommendation(budget, needsToUse);
@@ -216,8 +267,12 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
           : [...current, modelId],
     );
 
-  const chips =
-    recommended.length >= 2
+  const chips = lastMessage.kind === "text" && lastMessage.asksBudget
+    ? budgetChoices(budgetCap).map(amount => {
+        const label = `$${amount.toLocaleString("en-US")}`;
+        return { label, onPress: () => void send(label) };
+      })
+    : recommended.length >= 2
       ? QUESTION_CHIPS.map((label) => ({ label, onPress: () => void send(label) }))
       : recommended.length === 0
         ? USE_CHIPS.map((label) => ({
@@ -227,34 +282,45 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
         : [];
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.screen}>
-      <BrandHeader
-        action={null}
-        onBack={showBack ? () => router.back() : undefined}
-        soft={false}
-        title="Asesor Caelestia"
-      />
-      <View style={styles.body}>
-        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-          <View style={isWelcome ? styles.orbBig : styles.orbBar}>
-            <AIOrb size={isWelcome ? 120 : 52} state={orbState} />
-            {!isWelcome ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={resetChat}
-                style={({ pressed }) => [styles.newChat, pressed && styles.pressed]}
-              >
-                <Ionicons name="refresh" size={16} color={colors.primary} />
-                <Text style={styles.newChatText}>Nueva consulta</Text>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <SafeAreaView edges={["top"]} style={styles.flex}>
+        {keyboardOpen ? (
+          <View style={[styles.compactHeader, wide && styles.wide]}>
+            {showBack ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={styles.compactBack}>
+                <Ionicons name="arrow-back" size={22} color={colors.headerText} />
               </Pressable>
             ) : null}
+            <AIOrb size={30} state={orbState} />
+            <Text accessibilityRole="header" style={styles.compactTitle}>Asesor Caelestia</Text>
           </View>
+        ) : (
+          <BrandHeader action={null} onBack={showBack ? () => router.back() : undefined} soft={false} title="Asesor Caelestia" />
+        )}
+        <View style={styles.body}>
+          {!keyboardOpen ? (
+            <View style={[isWelcome ? styles.orbBig : styles.orbBar, wide && styles.wide]}>
+              <AIOrb size={isWelcome ? 104 : 44} state={orbState} />
+              {!isWelcome ? (
+                <Pressable accessibilityRole="button" disabled={busy !== null} onPress={resetChat} style={({ pressed }) => [styles.newChat, pressed && styles.pressed]}>
+                  <Ionicons name="refresh" size={16} color={colors.accentText} />
+                  <Text style={styles.newChatText}>Nueva consulta</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
 
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={[styles.list, wide && styles.wide]}
+            style={styles.flex}
             keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              atEnd.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 48;
+            }}
+            scrollEventThrottle={16}
+            onContentSizeChange={() => { if (atEnd.current) scrollRef.current?.scrollToEnd({ animated: false }); }}
+            onLayout={() => { if (atEnd.current) scrollRef.current?.scrollToEnd({ animated: false }); }}
             showsVerticalScrollIndicator={false}
           >
             {messages.map((message) => {
@@ -277,7 +343,17 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
               }
               const isLatest = latest?.id === message.id;
               return (
-                <View key={message.id} style={styles.cards}>
+                <View
+                  key={message.id}
+                  onLayout={({ nativeEvent: { layout } }) => {
+                    if (focusId.current !== message.id) return;
+                    focusId.current = null;
+                    requestAnimationFrame(() =>
+                      scrollRef.current?.scrollTo({ y: Math.max(layout.y - spacing.sm, 0), animated: true }),
+                    );
+                  }}
+                  style={styles.cards}
+                >
                   <ChatBubble
                     role="assistant"
                     text={`${message.note ? `${message.note} ` : ""}Esto es lo que encontré. Toca un modelo para ver su detalle${
@@ -289,7 +365,11 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
                       key={model.modelId}
                       imageUri={modelImages.get(model.modelId)}
                       model={model}
-                      onOpen={() => router.push({ pathname: "/models/[id]", params: { id: String(model.modelId) } })}
+                      onOpen={() => {
+                        // Start hiding the keyboard before navigating so it does not linger and vanish abruptly.
+                        Keyboard.dismiss();
+                        router.push({ pathname: "/models/[id]", params: { id: String(model.modelId) } });
+                      }}
                       onToggleSelect={() => (isLatest ? toggleSelected(model.modelId) : undefined)}
                       selected={isLatest && selectedIds.includes(model.modelId)}
                     />
@@ -310,26 +390,27 @@ export function LaptopAdvisorScreen({ showBack = true }: { showBack?: boolean } 
             ) : null}
           </ScrollView>
 
-          <View style={styles.footer}>
-            <View style={styles.privacy}>
-              <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
-              <Text style={styles.privacyText}>
-                No incluyas nombres, correos ni teléfonos. Solo se envían necesidades y presupuesto; nunca números de
-                serie ni datos de cuenta.
-              </Text>
-            </View>
+          <View style={[styles.footer, wide && styles.wide, { paddingBottom: keyboardOpen ? 4 : Math.max(spacing.md, showBack ? bottom : 0) }]}>
+            {isWelcome && !keyboardOpen ? (
+              <View style={styles.privacy}>
+                <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+                <Text style={styles.privacyText}>
+                  No incluyas nombres, correos ni teléfonos. El texto de la consulta puede enviarse al servicio de IA.
+                </Text>
+              </View>
+            ) : null}
             <ChatComposer
               busy={busy !== null}
-              chips={chips}
+              chips={keyboardOpen ? [] : chips}
               maxLength={NEEDS_LIMIT}
               onChangeText={setInput}
               onSend={() => void send(input)}
               value={input}
             />
           </View>
-        </KeyboardAvoidingView>
-      </View>
-    </SafeAreaView>
+        </View>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -344,11 +425,16 @@ const createStyles = (colors: ColorTokens) =>
       borderTopRightRadius: 24,
       backgroundColor: colors.screenBackground,
     },
+    wide: { width: "100%", maxWidth: 860, alignSelf: "center" },
+    compactHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+    compactBack: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+    compactTitle: { flex: 1, color: colors.headerText, fontSize: 16, fontWeight: "800" },
     orbBig: { alignItems: "center", paddingTop: spacing.lg, paddingBottom: spacing.sm },
     orbBar: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      justifyContent: "flex-start",
+      gap: spacing.sm,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
     },
@@ -356,7 +442,7 @@ const createStyles = (colors: ColorTokens) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      minHeight: 40,
+      minHeight: 48,
       paddingHorizontal: spacing.md,
       borderRadius: 20,
       backgroundColor: colors.blueBackground,
@@ -377,7 +463,6 @@ const createStyles = (colors: ColorTokens) =>
       borderRadius: 22,
       backgroundColor: colors.primary,
     },
-    retryText: { color: colors.onPrimary, fontSize: 14, fontWeight: "800" },
     thinking: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginLeft: 38 },
     thinkingText: { color: colors.muted, fontSize: 13 },
     footer: {

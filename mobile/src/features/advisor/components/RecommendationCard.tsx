@@ -5,7 +5,7 @@ import { radius, spacing } from "../../../shared/config/theme";
 import { useColors, useThemedStyles, type ColorTokens } from "../../../shared/config/ThemeProvider";
 import { ProductImage } from "../../../shared/ui/ProductImage";
 import { SpecLine } from "../../../shared/ui/SpecLine";
-import { formatPrice } from "../../sales/utils/formatPrice";
+import { formatAdvisorPrice } from "../utils/advisorText";
 
 /** A recommended model inside the chat: tap opens its detail, long press selects it to compare. */
 export function RecommendationCard({
@@ -37,7 +37,7 @@ export function RecommendationCard({
         { name: "select", label: selected ? "Quitar de la comparación" : "Seleccionar para comparar" },
       ]}
       accessibilityHint="Mantén presionado para seleccionar este modelo y compararlo"
-      accessibilityLabel={`${name}, ${formatPrice(model.price)}${selected ? ", seleccionado" : ""}`}
+      accessibilityLabel={`${name}, ${formatAdvisorPrice(model.price)}${selected ? ", seleccionado" : ""}`}
       accessibilityRole="button"
       delayLongPress={350}
       onAccessibilityAction={(event) => {
@@ -58,7 +58,7 @@ export function RecommendationCard({
           <Text numberOfLines={2} style={styles.name}>
             {model.modelName}
           </Text>
-          <Text style={styles.price}>{formatPrice(model.price)}</Text>
+          <Text style={styles.price}>{formatAdvisorPrice(model.price)}</Text>
         </View>
         {selected ? (
           <View style={styles.check}>
